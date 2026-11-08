@@ -351,6 +351,20 @@ final class PatchProjectStore: ObservableObject {
         }
 
         let resolvedGroup = group ?? Self.group(for: item)
+        // Snapshot the receipts on the main actor before moving the operation to
+        // the worker task. Reading the @Published `items` collection from the
+        // detached task races SwiftUI updates and could leave Aim buttons stuck
+        // in a failed state.
+        let receiptsToRestore: [PatchTransactionReceipt] = resolvedGroup.map { group in
+            items.compactMap { candidate in
+                guard candidate.id != item.id,
+                      Self.group(for: candidate) == group,
+                      let receipt = DevicePatchService.latestReceipt(projectID: candidate.id) else {
+                    return nil
+                }
+                return receipt
+            }
+        } ?? []
 
         if enabled {
             guard let baseProject = item.project else {
@@ -359,12 +373,8 @@ final class PatchProjectStore: ObservableObject {
             }
 
             runOperation(successMessageKey: "patch.applied_message") {
-                if let resolvedGroup {
-                    for candidate in self.items where Self.group(for: candidate) == resolvedGroup && candidate.id != item.id {
-                        if let receipt = DevicePatchService.latestReceipt(projectID: candidate.id) {
-                            try DevicePatchService.restore(receipt: receipt)
-                        }
-                    }
+                for receipt in receiptsToRestore {
+                    try DevicePatchService.restore(receipt: receipt)
                 }
 
                 let project = item.summary.schemaVersion >= 2
@@ -383,6 +393,9 @@ final class PatchProjectStore: ObservableObject {
         let name = item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent
         switch name {
         case "Aim Neck", "Aim Chest", "Aim Body", "Aim Drag", "Aim Magic", "Aim Đầu",
+               "Aim Cuello 95", "Aim Pecho 95", "Aim Cabeza 95", "Aim Drag 95",
+               "Aim Cuello 95 Free Fire", "Aim Pecho 95 Free Fire",
+               "Aim Cabeza 95 Free Fire", "Aim Drag 95 Free Fire",
                "Aim Neck Free Fire", "Aim Body Free Fire", "Aim Drag Free Fire",
                "Aim Head Free Fire", "Aim Magic Free Fire", "Unlock FPS 144":
             return .aim
