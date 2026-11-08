@@ -105,7 +105,9 @@ enum PatchProjectLibrary {
         ), let summary = try? PatchPackageCodec.inspect(encoded.data) else { return }
 
         do {
-            try PatchKeyStore.store(encoded.contentKey, for: summary)
+            if summary.isPasswordProtected {
+                try PatchKeyStore.store(encoded.contentKey, for: summary)
+            }
             let savedURL = try save(
                 data: encoded.data,
                 projectName: packageName,
@@ -163,7 +165,9 @@ enum PatchProjectLibrary {
                 password: password
             )
             let normalizedSummary = try PatchPackageCodec.inspect(normalizedData.data)
-            try PatchKeyStore.store(normalizedData.contentKey, for: normalizedSummary)
+            if normalizedSummary.isPasswordProtected {
+                try PatchKeyStore.store(normalizedData.contentKey, for: normalizedSummary)
+            }
             try installImportedPackage(
                 data: normalizedData.data,
                 decoded: DecodedPatchPackage(project: normalizedProject, contentKey: normalizedData.contentKey),
@@ -210,10 +214,12 @@ enum PatchProjectLibrary {
                 let data = try readPackage(at: url)
                 let summary = try PatchPackageCodec.inspect(data)
                 let decoded: DecodedPatchPackage?
-                if let contentKey = try PatchKeyStore.load(for: summary) {
-                    decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
-                } else if summary.isPasswordProtected {
-                    decoded = nil
+                if summary.isPasswordProtected {
+                    if let contentKey = try PatchKeyStore.load(for: summary) {
+                        decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
+                    } else {
+                        decoded = nil
+                    }
                 } else {
                     decoded = try PatchPackageCodec.decode(data, password: nil)
                 }
