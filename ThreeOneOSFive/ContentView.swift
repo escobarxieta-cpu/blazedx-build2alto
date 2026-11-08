@@ -599,8 +599,8 @@ private struct FreeFirePatchView: View {
                                     }
                                 } label: {
                                     Label(
-                                        language.text(isEnabled ? "freefire.deactivate_patch" : "freefire.activate_patch"),
-                                        systemImage: isEnabled ? "pause.fill" : "play.fill"
+                                        language.text(isEnabled ? "freefire.restore" : "freefire.activate_patch"),
+                                        systemImage: isEnabled ? "arrow.uturn.backward" : "play.fill"
                                     )
                                     .font(.caption.weight(.heavy))
                                     .foregroundStyle(.white)
@@ -612,7 +612,7 @@ private struct FreeFirePatchView: View {
                                 .buttonStyle(BlazePulseButtonStyle())
                                 .modifier(BlazePulseGlow())
                                 .disabled(store.isBusy)
-                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.deactivate_patch" : "freefire.activate_patch")) \(aimDisplayName(forProjectName: patch.projectName))")
+                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.restore" : "freefire.activate_patch")) \(aimDisplayName(forProjectName: patch.projectName))")
                             }
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
