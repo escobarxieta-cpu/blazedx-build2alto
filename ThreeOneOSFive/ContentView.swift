@@ -338,7 +338,10 @@ private struct FreeFireGameEntryView: View {
                 FreeFireArtwork(game: game, size: 88)
                 Text(language.text(game.titleKey))
                     .font(.headline)
-                    .foregroundStyle(isAvailable ? .white : .secondary)
+                    .foregroundStyle(.white)
+                Text(language.text("freefire.aim_selection"))
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(AppTheme.glow)
                 if !isAvailable {
                     Text(language.text("dashboard.unavailable"))
                         .font(.caption.weight(.semibold))
@@ -348,26 +351,20 @@ private struct FreeFireGameEntryView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 20)
             .background(
-                isAvailable
-                    ? AnyShapeStyle(LinearGradient(
-                        colors: [AppTheme.accent.opacity(0.22), Color.black.opacity(0.32)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ))
-                    : AnyShapeStyle(Color.black.opacity(0.22)),
+                LinearGradient(
+                    colors: [AppTheme.accent.opacity(0.22), Color.black.opacity(0.32)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(isAvailable ? AppTheme.accent.opacity(0.7) : Color.gray.opacity(0.25), lineWidth: 1)
+                    .stroke(AppTheme.accent.opacity(0.7), lineWidth: 1)
             )
-            .opacity(isAvailable ? 1 : 0.7)
         }
         .buttonStyle(.plain)
         .buttonStyle(BlazePulseButtonStyle())
-        .scaleEffect(isAvailable ? 1 : 0.98)
-        .animation(.easeOut(duration: 0.15), value: isAvailable)
-        .disabled(!isAvailable)
         .navigationDestination(isPresented: $navigateToPatch) {
             FreeFirePatchView(game: game)
         }
@@ -558,34 +555,46 @@ private struct FreeFirePatchView: View {
                             .disabled(store.isBusy)
                         }
                     } else {
-                        ForEach(aimItems) { item in
-                            Toggle(isOn: Binding(
-                                get: { DevicePatchService.latestReceipt(projectID: item.id) != nil },
-                                set: { store.setEnabled($0, for: item, group: .aim) }
-                            )) {
-                                HStack(spacing: 12) {
-                                    Image(systemName: "scope")
-                                        .font(.system(size: 19, weight: .semibold))
-                                        .foregroundStyle(AppTheme.glow)
-                                        .frame(width: 34, height: 34)
-                                        .background(AppTheme.glow.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(aimDisplayName(for: item))
-                                            .font(.subheadline.weight(.semibold))
-                                            .foregroundStyle(.white)
-                                        Text(language.text(DevicePatchService.latestReceipt(projectID: item.id) != nil ? "freefire.restore" : "freefire.inject"))
-                                            .font(.caption.weight(.bold))
+                        ForEach(game.bundledPatches, id: \.resourceName) { patch in
+                            if let item = store.items.first(where: { $0.project?.name == patch.projectName }) {
+                                Toggle(isOn: Binding(
+                                    get: { DevicePatchService.latestReceipt(projectID: item.id) != nil },
+                                    set: { store.setEnabled($0, for: item, group: .aim) }
+                                )) {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: "scope")
+                                            .font(.system(size: 19, weight: .semibold))
                                             .foregroundStyle(AppTheme.glow)
+                                            .frame(width: 34, height: 34)
+                                            .background(AppTheme.glow.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text(aimDisplayName(for: item))
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(.white)
+                                            Text(language.text(DevicePatchService.latestReceipt(projectID: item.id) != nil ? "freefire.restore" : "freefire.inject"))
+                                                .font(.caption.weight(.bold))
+                                                .foregroundStyle(AppTheme.glow)
+                                        }
                                     }
                                 }
+                                .toggleStyle(SwitchToggleStyle(tint: AppTheme.glow))
+                                .padding(.horizontal, 13)
+                                .padding(.vertical, 12)
+                                .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.glow.opacity(0.48), lineWidth: 1))
+                                .modifier(BlazePulseGlow())
+                                .disabled(store.isBusy)
+                            } else {
+                                Label(patch.projectName, systemImage: "scope")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 13)
+                                    .padding(.vertical, 14)
+                                    .background(Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.gray.opacity(0.25), lineWidth: 1))
+                                    .accessibilityLabel("\(patch.projectName), \(language.text("dashboard.unavailable"))")
                             }
-                            .toggleStyle(SwitchToggleStyle(tint: AppTheme.glow))
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 12)
-                            .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.glow.opacity(0.48), lineWidth: 1))
-                            .modifier(BlazePulseGlow())
-                            .disabled(store.isBusy)
                         }
                     }
 
