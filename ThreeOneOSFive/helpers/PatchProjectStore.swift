@@ -133,6 +133,33 @@ final class PatchProjectStore: ObservableObject {
         items = PatchProjectLibrary.load()
     }
 
+    func toggleBundledPatch(_ patch: BundledPatch) {
+        guard !isBusy else { return }
+
+        let item = items.first(where: { $0.project?.name == patch.projectName })
+        let resolvedItem: PatchLibraryItem
+        let shouldEnable: Bool
+        if let item {
+            resolvedItem = item
+            shouldEnable = DevicePatchService.latestReceipt(projectID: item.id) == nil
+        } else {
+            PatchProjectLibrary.installBundledPackageIfNeeded(
+                resourceName: patch.resourceName,
+                projectName: patch.projectName,
+                password: patch.password
+            )
+            reload()
+            guard let loadedItem = items.first(where: { $0.project?.name == patch.projectName }) else {
+                present(.invalidProject)
+                return
+            }
+            resolvedItem = loadedItem
+            shouldEnable = true
+        }
+
+        setEnabled(shouldEnable, for: resolvedItem, group: .aim)
+    }
+
     func create(project: PatchProject, password: String?) {
         runOperation(successMessageKey: "patch.created_message") {
             let encoded = try PatchPackageCodec.encodeNew(project: project, password: password)

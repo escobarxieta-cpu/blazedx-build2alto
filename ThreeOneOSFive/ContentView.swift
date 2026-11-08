@@ -595,19 +595,7 @@ private struct FreeFirePatchView: View {
                                 Spacer(minLength: 4)
                                 Button {
                                     withAnimation(.spring(response: 0.32, dampingFraction: 0.64)) {
-                                        if let item {
-                                            store.setEnabled(!isEnabled, for: item, group: .aim)
-                                        } else {
-                                            PatchProjectLibrary.installBundledPackageIfNeeded(
-                                                resourceName: patch.resourceName,
-                                                projectName: patch.projectName,
-                                                password: patch.password
-                                            )
-                                            store.reload()
-                                            if let loadedItem = store.items.first(where: { $0.project?.name == patch.projectName }) {
-                                                store.setEnabled(true, for: loadedItem, group: .aim)
-                                            }
-                                        }
+                                        store.toggleBundledPatch(patch)
                                     }
                                 } label: {
                                     Label(
