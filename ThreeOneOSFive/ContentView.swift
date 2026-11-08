@@ -433,7 +433,11 @@ private struct FreeFirePatchView: View {
 
     // MARK: - Display Name
     private func aimDisplayName(for item: PatchLibraryItem) -> String {
-        switch item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent {
+        aimDisplayName(forProjectName: item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent)
+    }
+
+    private func aimDisplayName(forProjectName name: String) -> String {
+        switch name {
         case "Aim Neck": return language.text("freefire.aim_neck")
         case "Aim Chest": return language.text("freefire.aim_chest")
         case "Aim Body": return language.text("freefire.aim_body")
@@ -450,7 +454,17 @@ private struct FreeFirePatchView: View {
         case "Aim Cabeza 95", "Aim Cabeza 95 Free Fire": return language.text("freefire.aim_head_95")
         case "Aim Drag 95", "Aim Drag 95 Free Fire": return language.text("freefire.aim_drag_95")
         case "Unlock FPS 144": return language.text("freefire.unlock_fps_144")
-        default: return cleanPatchName(item.project?.name ?? language.text("freefire.aim_selection"))
+        default: return cleanPatchName(name)
+        }
+    }
+
+    private func aimColor(for patch: BundledPatch) -> Color {
+        switch patch.resourceName {
+        case "Pose01", "Pose05": return Color(red: 1.00, green: 0.72, blue: 0.40)
+        case "Pose02", "Pose06": return Color(red: 1.00, green: 0.79, blue: 0.35)
+        case "Pose03", "Pose07": return Color(red: 1.00, green: 0.57, blue: 0.32)
+        case "Pose04", "Pose08": return Color(red: 1.00, green: 0.43, blue: 0.24)
+        default: return AppTheme.glow
         }
     }
 
@@ -560,43 +574,62 @@ private struct FreeFirePatchView: View {
                     } else {
                         ForEach(game.bundledPatches, id: \.resourceName) { patch in
                             if let item = store.items.first(where: { $0.project?.name == patch.projectName }) {
-                                Toggle(isOn: Binding(
-                                    get: { DevicePatchService.latestReceipt(projectID: item.id) != nil },
-                                    set: { store.setEnabled($0, for: item, group: .aim) }
-                                )) {
-                                    HStack(spacing: 12) {
-                                        Image(systemName: "scope")
-                                            .font(.system(size: 19, weight: .semibold))
-                                            .foregroundStyle(AppTheme.glow)
-                                            .frame(width: 34, height: 34)
-                                            .background(AppTheme.glow.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(aimDisplayName(for: item))
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(.white)
-                                            Text(language.text(DevicePatchService.latestReceipt(projectID: item.id) != nil ? "freefire.restore" : "freefire.inject"))
-                                                .font(.caption.weight(.bold))
-                                                .foregroundStyle(AppTheme.glow)
-                                        }
+                                let isEnabled = DevicePatchService.latestReceipt(projectID: item.id) != nil
+                                let color = aimColor(for: patch)
+                                HStack(spacing: 12) {
+                                    Image(systemName: "scope")
+                                        .font(.system(size: 20, weight: .bold))
+                                        .foregroundStyle(LinearGradient(colors: [color, AppTheme.glow], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                        .frame(width: 42, height: 42)
+                                        .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(aimDisplayName(for: item))
+                                            .font(.subheadline.weight(.heavy))
+                                            .foregroundStyle(LinearGradient(colors: [color, .white], startPoint: .leading, endPoint: .trailing))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.82)
+                                        Text(language.text(isEnabled ? "freefire.restore" : "freefire.inject"))
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(color.opacity(0.95))
                                     }
+                                    Spacer(minLength: 4)
+                                    Button {
+                                        withAnimation(.spring(response: 0.32, dampingFraction: 0.64)) {
+                                            store.setEnabled(!isEnabled, for: item, group: .aim)
+                                        }
+                                    } label: {
+                                        Label(
+                                            language.text(isEnabled ? "freefire.deactivate_patch" : "freefire.activate_patch"),
+                                            systemImage: isEnabled ? "pause.fill" : "play.fill"
+                                        )
+                                        .font(.caption.weight(.heavy))
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 10)
+                                        .background(AppTheme.glow.opacity(isEnabled ? 0.42 : 0.22), in: Capsule())
+                                        .overlay(Capsule().stroke(AppTheme.glow.opacity(isEnabled ? 0.95 : 0.66), lineWidth: 1))
+                                    }
+                                    .buttonStyle(BlazePulseButtonStyle())
+                                    .modifier(BlazePulseGlow())
+                                    .disabled(store.isBusy)
+                                    .accessibilityLabel("\(language.text(isEnabled ? "freefire.deactivate_patch" : "freefire.activate_patch")) \(aimDisplayName(for: item))")
                                 }
-                                .toggleStyle(SwitchToggleStyle(tint: AppTheme.glow))
-                                .padding(.horizontal, 13)
-                                .padding(.vertical, 12)
-                                .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.glow.opacity(0.48), lineWidth: 1))
+                                .padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(AppTheme.glow.opacity(isEnabled ? 0.19 : 0.085), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color.opacity(isEnabled ? 0.92 : 0.56), lineWidth: 1))
                                 .modifier(BlazePulseGlow())
-                                .disabled(store.isBusy)
+                                .animation(.easeInOut(duration: 0.25), value: isEnabled)
                             } else {
-                                Label(patch.projectName, systemImage: "scope")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary)
+                                let color = aimColor(for: patch)
+                                Label(aimDisplayName(forProjectName: patch.projectName), systemImage: "scope")
+                                    .font(.subheadline.weight(.heavy))
+                                    .foregroundStyle(color.opacity(0.75))
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 13)
-                                    .padding(.vertical, 14)
-                                    .background(Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.gray.opacity(0.25), lineWidth: 1))
-                                    .accessibilityLabel("\(patch.projectName), \(language.text("dashboard.unavailable"))")
+                                    .padding(14)
+                                    .background(AppTheme.glow.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color.opacity(0.35), lineWidth: 1))
+                                    .accessibilityLabel("\(aimDisplayName(forProjectName: patch.projectName)), \(language.text("dashboard.unavailable"))")
                             }
                         }
                     }

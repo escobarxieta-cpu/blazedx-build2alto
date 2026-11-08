@@ -36,6 +36,8 @@
 "freefire.aim_file" = "Aim Selection";
 "freefire.restore" = "Restore";
 "freefire.inject" = "Inject";
+"freefire.activate_patch" = "Activate";
+"freefire.deactivate_patch" = "Deactivate";
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "Location";
 "freefire.mod_skin" = "Mod Skin";
@@ -45,10 +47,10 @@
 "freefire.aim_drag" = "Aim Drag · Tracking";
 "freefire.aim_magic" = "Aim Magic · Advanced";
 "freefire.aim_head" = "Aim Head · Precision";
-"freefire.aim_neck_95" = "Aim Neck 95 · Precision";
-"freefire.aim_chest_95" = "Aim Chest 95 · Control";
-"freefire.aim_head_95" = "Aim Head 95 · Precision";
-"freefire.aim_drag_95" = "Aim Drag 95 · Tracking";
+"freefire.aim_neck_95" = "Aim Neck · Precision";
+"freefire.aim_chest_95" = "Aim Chest";
+"freefire.aim_head_95" = "Aim Head";
+"freefire.aim_drag_95" = "Aim Drag";
 "freefire.unlock_fps_144" = "144 FPS · Performance";
 "freefire.gojo" = "Mod Skin Gojo";
 "freefire.white_gun" = "White Gun";

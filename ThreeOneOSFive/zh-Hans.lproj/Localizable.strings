@@ -35,6 +35,8 @@
 "freefire.aim_file" = "Aim Selection";
 "freefire.restore" = "还原";
 "freefire.inject" = "注入";
+"freefire.activate_patch" = "启用";
+"freefire.deactivate_patch" = "停用";
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "定位";
 "freefire.mod_skin" = "Mod 皮肤";
@@ -44,10 +46,10 @@
 "freefire.aim_drag" = "拖动瞄准 · 跟随";
 "freefire.aim_magic" = "魔法瞄准 · 高级";
 "freefire.aim_head" = "头部瞄准 · 精准";
-"freefire.aim_neck_95" = "颈部瞄准 95 · 精准";
-"freefire.aim_chest_95" = "胸部瞄准 95 · 控制";
-"freefire.aim_head_95" = "头部瞄准 95 · 精准";
-"freefire.aim_drag_95" = "拖拽瞄准 95 · 追踪";
+"freefire.aim_neck_95" = "颈部瞄准 · 精准";
+"freefire.aim_chest_95" = "胸部瞄准";
+"freefire.aim_head_95" = "Aim Head";
+"freefire.aim_drag_95" = "Aim Drag";
 "freefire.unlock_fps_144" = "144 FPS · 性能模式";
 "freefire.gojo" = "五条悟皮肤";
 "freefire.white_gun" = "白枪";

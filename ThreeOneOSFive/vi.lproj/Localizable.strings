@@ -30,6 +30,8 @@
 "freefire.aim_file" = "Aim Selection";
 "freefire.restore" = "Khôi phục";
 "freefire.inject" = "Tiêm";
+"freefire.activate_patch" = "Bật";
+"freefire.deactivate_patch" = "Tắt";
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "Định vị";
 "freefire.mod_skin" = "Mod skin";
@@ -39,10 +41,10 @@
 "freefire.aim_drag" = "Aim kéo · bám mục tiêu";
 "freefire.aim_magic" = "Aim Magic · nâng cao";
 "freefire.aim_head" = "Aim đầu · chính xác";
-"freefire.aim_neck_95" = "Aim cổ 95 · chính xác";
-"freefire.aim_chest_95" = "Aim ngực 95 · kiểm soát";
-"freefire.aim_head_95" = "Aim đầu 95 · chính xác";
-"freefire.aim_drag_95" = "Aim kéo 95 · bám mục tiêu";
+"freefire.aim_neck_95" = "Aim cổ · chính xác";
+"freefire.aim_chest_95" = "Aim ngực";
+"freefire.aim_head_95" = "Aim Head";
+"freefire.aim_drag_95" = "Aim Drag";
 "freefire.unlock_fps_144" = "144 FPS · hiệu năng";
 "freefire.gojo" = "Mod Skin Gojo";
 "freefire.white_gun" = "Súng trắng";
