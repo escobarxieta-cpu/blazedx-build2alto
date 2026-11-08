@@ -338,10 +338,7 @@ private struct FreeFireGameEntryView: View {
                 FreeFireArtwork(game: game, size: 88)
                 Text(language.text(game.titleKey))
                     .font(.headline)
-                    .foregroundStyle(.white)
-                Text(language.text("freefire.aim_selection"))
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(AppTheme.glow)
+                    .foregroundStyle(isAvailable ? .white : .secondary)
                 if !isAvailable {
                     Text(language.text("dashboard.unavailable"))
                         .font(.caption.weight(.semibold))
@@ -351,20 +348,26 @@ private struct FreeFireGameEntryView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 20)
             .background(
-                LinearGradient(
-                    colors: [AppTheme.accent.opacity(0.22), Color.black.opacity(0.32)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ),
+                isAvailable
+                    ? AnyShapeStyle(LinearGradient(
+                        colors: [AppTheme.accent.opacity(0.22), Color.black.opacity(0.32)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ))
+                    : AnyShapeStyle(Color.black.opacity(0.22)),
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(AppTheme.accent.opacity(0.7), lineWidth: 1)
+                    .stroke(isAvailable ? AppTheme.accent.opacity(0.7) : Color.gray.opacity(0.25), lineWidth: 1)
             )
+            .opacity(isAvailable ? 1 : 0.7)
         }
         .buttonStyle(.plain)
         .buttonStyle(BlazePulseButtonStyle())
+        .scaleEffect(isAvailable ? 1 : 0.98)
+        .animation(.easeOut(duration: 0.15), value: isAvailable)
+        .disabled(!isAvailable)
         .navigationDestination(isPresented: $navigateToPatch) {
             FreeFirePatchView(game: game)
         }
