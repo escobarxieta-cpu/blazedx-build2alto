@@ -77,13 +77,13 @@
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "Ubicación";
 "freefire.mod_skin" = "Skin mod";
-"freefire.aim_neck" = "Aim cuello · precisión";
+"freefire.aim_neck" = "Aim Cuello";
 "freefire.aim_chest" = "Aim pecho · control";
 "freefire.aim_body" = "Aim cuerpo · estable";
 "freefire.aim_drag" = "Aim drag · seguimiento";
 "freefire.aim_magic" = "Aim Magic · avanzado";
 "freefire.aim_head" = "Aim cabeza · precisión";
-"freefire.aim_neck_95" = "Aim Neck";
+"freefire.aim_neck_95" = "Aim Cuello";
 "freefire.aim_chest_95" = "Aim Pecho";
 "freefire.aim_head_95" = "Aim Head";
 "freefire.aim_drag_95" = "Aim Drag";
