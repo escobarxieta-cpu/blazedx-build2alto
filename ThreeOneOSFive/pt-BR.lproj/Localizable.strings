@@ -185,3 +185,6 @@
 "patch.restored_message" = "Restauração concluída. Os arquivos originais foram restaurados.";
 
 "settings.title" = "BLAZED X INYECTOR";
+
+"freefire.activate_aim" = "Activate Aim";
+"freefire.bypass" = "Bypass";
