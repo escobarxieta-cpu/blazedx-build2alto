@@ -588,7 +588,7 @@ private struct FreeFirePatchView: View {
                                         .foregroundStyle(LinearGradient(colors: [color, .white], startPoint: .leading, endPoint: .trailing))
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.82)
-                                    Text(language.text(item == nil ? "dashboard.unavailable" : (isEnabled ? "freefire.bypass" : "freefire.activate_aim")))
+                                    Text(language.text(item == nil ? "dashboard.unavailable" : (isEnabled ? "freefire.restore" : "freefire.inject")))
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(color.opacity(0.95))
                                 }
@@ -599,7 +599,7 @@ private struct FreeFirePatchView: View {
                                     }
                                 } label: {
                                     Label(
-                                        language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim"),
+                                        language.text(isEnabled ? "freefire.restore" : "freefire.activate_patch"),
                                         systemImage: isEnabled ? "arrow.uturn.backward" : "play.fill"
                                     )
                                     .font(.caption.weight(.heavy))
@@ -612,7 +612,7 @@ private struct FreeFirePatchView: View {
                                 .buttonStyle(BlazePulseButtonStyle())
                                 .modifier(BlazePulseGlow())
                                 .disabled(store.isBusy)
-                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim")) \(aimDisplayName(forProjectName: patch.projectName))")
+                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.restore" : "freefire.activate_patch")) \(aimDisplayName(forProjectName: patch.projectName))")
                             }
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -643,16 +643,6 @@ private struct FreeFirePatchView: View {
                 }
             }
             .padding(16)
-            .background {
-                if game == .max || game == .regular {
-                    Image("BlazedXAimBackground")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity)
-                        .opacity(0.16)
-                        .allowsHitTesting(false)
-                }
-            }
         }
         .navigationTitle(language.text(game.titleKey))
         .navigationBarTitleDisplayMode(.inline)

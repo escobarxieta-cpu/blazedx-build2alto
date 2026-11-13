@@ -184,6 +184,3 @@
 
 "patch.applied_message" = "Inyección completada. Se guardaron copias de los archivos originales.";
 "patch.restored_message" = "Restauración completada. Se restauraron los archivos originales.";
-
-"freefire.activate_aim" = "Activate Aim";
-"freefire.bypass" = "Bypass";
