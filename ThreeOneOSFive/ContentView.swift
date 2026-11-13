@@ -643,23 +643,17 @@ private struct FreeFirePatchView: View {
                 }
             }
             .padding(16)
-        }
-        .background {
-            if game == .max || game == .regular {
-                GeometryReader { geometry in
+            .background {
+                if game == .max || game == .regular {
                     Image("BlazedXAimBackground")
                         .resizable()
-                        .scaledToFill()
-                        .frame(width: geometry.size.width, height: geometry.size.height)
-                        .clipped()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
                         .opacity(0.16)
+                        .allowsHitTesting(false)
                 }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
             }
         }
-        .toolbarBackground(game == .capCut ? .automatic : .hidden, for: .navigationBar)
-        .toolbarBackground(game == .capCut ? .automatic : .hidden, for: .tabBar)
         .navigationTitle(language.text(game.titleKey))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
