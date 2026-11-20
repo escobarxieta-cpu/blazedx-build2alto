@@ -13,7 +13,9 @@
 		3105A242 /* ActivationGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A114; };
 				3105K200 /* PairingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105K201; };
 				3105K202 /* AirliftFFI.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3105K203; };
-				3105L200 /* GrappaHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105L201; };
+			3105L200 /* GrappaHelper.m in Sources */ = {isa = PBXBuildFile; fileRef = 3105L201; };
+			3105L210 /* LicenseAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105L211; };
+			3105M200 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105M201; };
 		3105A204 /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A024; };
 		3105A205 /* Utils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A025; };
 		3105A206 /* SBX.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A026; };
@@ -78,7 +80,9 @@
 				3105K201 /* PairingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingController.swift; sourceTree = "<group>"; };
 				3105K203 /* AirliftFFI.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = AirliftFFI.xcframework; sourceTree = "<group>"; };
 				3105L201 /* GrappaHelper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = GrappaHelper.m; sourceTree = "<group>"; };
-				3105L202 /* GrappaHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GrappaHelper.h; sourceTree = "<group>"; };
+			3105L202 /* GrappaHelper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GrappaHelper.h; sourceTree = "<group>"; };
+			3105L211 /* LicenseAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseAPIClient.swift; sourceTree = "<group>"; };
+			3105M201 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		3105A020 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		3105A021 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		3105A023 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -235,7 +239,8 @@
 				3105C102 /* FolderPatchSelectionView.swift */,
 				3105E101 /* CleanerView.swift */,
 				3105F106 /* WallpaperLabView.swift */,
-				3105F108 /* OnboardingView.swift */,
+					3105F108 /* OnboardingView.swift */,
+					3105M201 /* LoginView.swift */,
 			);
 			path = views;
 			sourceTree = "<group>";
@@ -246,7 +251,8 @@
 				3105A114 /* ActivationGate.swift */,
 								3105K201 /* PairingController.swift */,
 				3105L201 /* GrappaHelper.m */,
-				3105L202 /* GrappaHelper.h */,
+					3105L202 /* GrappaHelper.h */,
+					3105L211 /* LicenseAPIClient.swift */,
 				3105A099 /* Localization.swift */,
 				3105A104 /* ContainerStore.swift */,
 				3105A108 /* ContainerIdentityResolver.swift */,
@@ -424,8 +430,10 @@
 				3105G203,
 				3105H200,
 				3105I200,
-				3105I201,
-			);
+					3105I201,
+					3105L210,
+					3105M200,
+				);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
