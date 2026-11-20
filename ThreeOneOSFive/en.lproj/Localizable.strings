@@ -43,7 +43,7 @@
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "Location";
 "freefire.mod_skin" = "Mod Skin";
-"freefire.aim_neck" = "Aim Neck · Precision";
+"freefire.aim_neck" = "Aim Neck";
 "freefire.aim_chest" = "Aim Chest · Control";
 "freefire.aim_body" = "Aim Body · Steady";
 "freefire.aim_drag" = "Aim Drag · Tracking";
@@ -274,6 +274,10 @@
 "settings.license_active" = "Active";
 "settings.license_key_name" = "Key Name";
 "settings.license_days_remaining" = "Days Remaining";
+"settings.license_recognized" = "Key recognized on this device";
+"settings.license_device_name" = "Device name";
+"settings.license_device_model" = "Hardware model";
+"settings.license_device_id" = "Device ID (last 8)";
 "settings.tunnel" = "Tunnel connection";
 "settings.tunnel_checking" = "Checking…";
 "settings.tunnel_connected" = "Connected";

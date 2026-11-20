@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @StateObject private var pairingController = PairingController()
     @State private var isPairingReady = false
+    @State private var isPairingSectionExpanded = false
     @State private var isTunnelConnected: Bool?
     @State private var isPairingImporterPresented = false
     @State private var isPairingImporting = false
@@ -60,6 +61,11 @@ struct SettingsView: View {
                                 .font(.subheadline.weight(.semibold))
                             Spacer(minLength: 0)
                         }
+                        if licenseSession.isAuthorized {
+                            Label(language.text("settings.license_recognized"), systemImage: "checkmark.circle.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color.green)
+                        }
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text(language.text("settings.license_key_name"))
@@ -75,6 +81,12 @@ struct SettingsView: View {
                         LabeledContent(
                             language.text("settings.license_days_remaining"),
                             value: licenseSession.licenseDaysRemaining.map { "\($0)" } ?? "—"
+                        )
+                        LabeledContent(language.text("settings.license_device_name"), value: UIDevice.current.name)
+                        LabeledContent(language.text("settings.license_device_model"), value: AppInfo.displayMachineName)
+                        LabeledContent(
+                            language.text("settings.license_device_id"),
+                            value: "…\(DeviceIdentity.current.suffix(8))"
                         )
                     }
                     .listRowBackground(settingsOptionBackground)
@@ -97,7 +109,8 @@ struct SettingsView: View {
                 .listRowBackground(settingsOptionBackground)
 
                 if pairingSettingsVisible {
-                    Section(language.text("settings.pairing_section")) {
+                    Section {
+                        DisclosureGroup(isExpanded: $isPairingSectionExpanded) {
                         VStack(alignment: .leading, spacing: 8) {
                             PairingStatusBadge(
                                 title: language.text("settings.tunnel"),
@@ -194,6 +207,11 @@ struct SettingsView: View {
                             .buttonStyle(.borderedProminent)
                             .tint(.red)
                         }
+                        } label: {
+                            Label(language.text("settings.pairing_section"), systemImage: "link")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .tint(AppTheme.accent)
                     }
                     .listRowBackground(settingsOptionBackground)
                 }
@@ -223,6 +241,14 @@ struct SettingsView: View {
                     Text(language.text("settings.supported_versions_footer"))
                 }
                 .listRowBackground(settingsOptionBackground)
+                    Section {
+                        Text("Developer BLAZED X")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(AppTheme.glow)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                            .padding(.vertical, 3)
+                    }
+                    .listRowBackground(settingsOptionBackground)
                 }
                 .scrollContentBackground(.hidden)
                 .background(Color.clear)

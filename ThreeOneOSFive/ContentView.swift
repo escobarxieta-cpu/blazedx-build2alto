@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFoundation
 
 struct ContentView: View {
     @Environment(\.appLanguage) private var language
@@ -396,6 +397,7 @@ private struct FreeFirePatchView: View {
     @State private var isLoading = true
     @State private var loadError: String?
     @State private var isGameAvailable: Bool
+    @State private var actionVoicePlayer: AVAudioPlayer?
 
     init(game: FreeFireGame) {
         self.game = game
@@ -473,6 +475,25 @@ private struct FreeFirePatchView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private func playAimActionVoice(assetName: String) {
+        guard let asset = NSDataAsset(name: assetName, bundle: .main) else {
+            log("aim action voice asset unavailable")
+            return
+        }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+            actionVoicePlayer?.stop()
+            let player = try AVAudioPlayer(data: asset.data)
+            actionVoicePlayer = player
+            player.prepareToPlay()
+            player.play()
+        } catch {
+            log("aim action voice playback failed")
+        }
+    }
+
     private func locationDisplayName(for item: PatchLibraryItem) -> String {
         switch item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent {
         case "Súng Trắng": return language.text("freefire.white_gun")
@@ -500,7 +521,22 @@ private struct FreeFirePatchView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
+        ZStack {
+            if game != .capCut {
+                GeometryReader { geometry in
+                    Image("AimSelectionBackground")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
+                        .opacity(0.38)
+                        .overlay(Color.black.opacity(0.30))
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            }
+
+            ScrollView {
             VStack(spacing: 16) {
                 HStack(spacing: 14) {
                     FreeFireArtwork(game: game, size: 104)
@@ -597,6 +633,7 @@ private struct FreeFirePatchView: View {
                                     withAnimation(.spring(response: 0.32, dampingFraction: 0.64)) {
                                         store.toggleBundledPatch(patch)
                                     }
+                                    playAimActionVoice(assetName: isEnabled ? "AimDeactivateVoice" : "AimActivateVoice")
                                 } label: {
                                     Label(
                                         language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim"),
@@ -644,23 +681,13 @@ private struct FreeFirePatchView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity)
-            .background {
-                if game != .capCut {
-                    GeometryReader { geometry in
-                        Image("AimSelectionBackground")
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: geometry.size.width, height: geometry.size.height)
-                            .clipped()
-                            .opacity(0.38)
-                            .overlay(Color.black.opacity(0.30))
-                    }
-                    .allowsHitTesting(false)
-                }
-            }
         }
+        }
+        .background(game == .capCut ? Color.clear : Color.black)
         .navigationTitle(language.text(game.titleKey))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(game == .capCut ? .visible : .hidden, for: .navigationBar)
+        .toolbarBackground(game == .capCut ? .visible : .hidden, for: .tabBar)
         .onAppear {
             isGameAvailable = game.canOpen()
         }

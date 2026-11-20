@@ -22,6 +22,10 @@
 "settings.license_active" = "Ativa";
 "settings.license_key_name" = "Nome da key";
 "settings.license_days_remaining" = "Dias restantes";
+"settings.license_recognized" = "Key reconhecida neste dispositivo";
+"settings.license_device_name" = "Nome do dispositivo";
+"settings.license_device_model" = "Modelo de hardware";
+"settings.license_device_id" = "ID do dispositivo (últimos 8)";
 "settings.tunnel" = "Conexão do túnel";
 "settings.tunnel_checking" = "Verificando…";
 "settings.tunnel_connected" = "Conectado";
@@ -83,13 +87,13 @@
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "Localização";
 "freefire.mod_skin" = "Mod de skin";
-"freefire.aim_neck" = "Aim pescoço · precisão";
+"freefire.aim_neck" = "Aim Pescoço";
 "freefire.aim_chest" = "Aim peito · controle";
 "freefire.aim_body" = "Aim corpo · estável";
 "freefire.aim_drag" = "Aim drag · rastreamento";
 "freefire.aim_magic" = "Aim Magic · avançado";
 "freefire.aim_head" = "Aim cabeça · precisão";
-"freefire.aim_neck_95" = "Aim Neck";
+"freefire.aim_neck_95" = "Aim Pescoço";
 "freefire.aim_chest_95" = "Aim Peito";
 "freefire.aim_head_95" = "Aim Head";
 "freefire.aim_drag_95" = "Aim Drag";
