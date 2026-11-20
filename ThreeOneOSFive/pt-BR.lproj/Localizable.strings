@@ -18,6 +18,10 @@
 "common.back" = "Voltar";
 "common.finish" = "Concluir";
 "settings.pairing_section" = "Pareamento e túnel";
+"settings.license_status" = "Status da licença";
+"settings.license_active" = "Ativa";
+"settings.license_key_name" = "Nome da key";
+"settings.license_days_remaining" = "Dias restantes";
 "settings.tunnel" = "Conexão do túnel";
 "settings.tunnel_checking" = "Verificando…";
 "settings.tunnel_connected" = "Conectado";
@@ -74,6 +78,8 @@
 "freefire.inject" = "Injetar";
 "freefire.activate_patch" = "Ativar";
 "freefire.deactivate_patch" = "Desativar";
+"freefire.activate_aim" = "Ativar Aim";
+"freefire.bypass" = "Bypass";
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "Localização";
 "freefire.mod_skin" = "Mod de skin";
@@ -83,7 +89,7 @@
 "freefire.aim_drag" = "Aim drag · rastreamento";
 "freefire.aim_magic" = "Aim Magic · avançado";
 "freefire.aim_head" = "Aim cabeça · precisão";
-"freefire.aim_neck_95" = "Aim Pescoço · precisão";
+"freefire.aim_neck_95" = "Aim Neck";
 "freefire.aim_chest_95" = "Aim Peito";
 "freefire.aim_head_95" = "Aim Head";
 "freefire.aim_drag_95" = "Aim Drag";

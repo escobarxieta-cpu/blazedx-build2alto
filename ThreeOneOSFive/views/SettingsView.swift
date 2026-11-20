@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var licenseSession: LicenseSession
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @StateObject private var pairingController = PairingController()
     @State private var isPairingReady = false
@@ -48,6 +49,33 @@ struct SettingsView: View {
                             }
                         }
                         .padding(.vertical, 4)
+                    }
+                    .listRowBackground(settingsOptionBackground)
+
+                    Section(language.text("settings.license_status")) {
+                        HStack(spacing: 10) {
+                            Image(systemName: licenseSession.isAuthorized ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                                .foregroundStyle(licenseSession.isAuthorized ? Color.green : Color.gray)
+                            Text(language.text(licenseSession.isAuthorized ? "settings.license_active" : "settings.not_activated"))
+                                .font(.subheadline.weight(.semibold))
+                            Spacer(minLength: 0)
+                        }
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(language.text("settings.license_key_name"))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Text(licenseSession.licenseKeyName ?? "—")
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.primary)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+
+                        LabeledContent(
+                            language.text("settings.license_days_remaining"),
+                            value: licenseSession.licenseDaysRemaining.map { "\($0)" } ?? "—"
+                        )
                     }
                     .listRowBackground(settingsOptionBackground)
 

@@ -59,6 +59,7 @@ struct ThreeOneOSFiveApp: App {
                     ZStack {
                         ContentView()
                             .environmentObject(appState)
+                            .environmentObject(licenseSession)
                             .environmentObject(patchDraftCoordinator)
                             .environmentObject(fileOperationCoordinator)
                             .environment(\.appLanguage, language)

@@ -206,6 +206,13 @@ final class LicenseSession: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var isChecking = true
     @Published var errorMessage: String?
+    @Published private(set) var licenseKeyName: String?
+    @Published private(set) var licenseExpiresAt: Date?
+
+    var licenseDaysRemaining: Int? {
+        guard let licenseExpiresAt else { return nil }
+        return max(0, Int(ceil(licenseExpiresAt.timeIntervalSinceNow / 86_400)))
+    }
 
     private let client: LicenseAPIClient
     private let deviceID = DeviceIdentity.current
@@ -226,7 +233,9 @@ final class LicenseSession: ObservableObject {
         isChecking = !isAuthorized
         defer { isChecking = false }
         do {
-            _ = try await client.validate(key: key, deviceID: deviceID)
+            let response = try await client.validate(key: key, deviceID: deviceID)
+            licenseKeyName = key
+            licenseExpiresAt = response.expiresAt
             isAuthorized = true
             errorMessage = nil
         } catch {
@@ -251,6 +260,8 @@ final class LicenseSession: ObservableObject {
                 LicenseSecretStore.write(token, account: sessionTokenAccount)
             }
             LicenseSecretStore.write(normalizedKey, account: licenseKeyAccount)
+            licenseKeyName = normalizedKey
+            licenseExpiresAt = response.expiresAt
             isAuthorized = true
             isChecking = false
         } catch {
@@ -261,6 +272,8 @@ final class LicenseSession: ObservableObject {
     func signOut() {
         LicenseSecretStore.delete(account: sessionTokenAccount)
         LicenseSecretStore.delete(account: licenseKeyAccount)
+        licenseKeyName = nil
+        licenseExpiresAt = nil
         isAuthorized = false
     }
 }

@@ -24,6 +24,10 @@
 "update.dismiss" = "不再显示";
 "patch.error.wrong_password" = "密码错误。";
 "freefire.title" = "Free Fire Max";
+"settings.license_status" = "许可证状态";
+"settings.license_active" = "有效";
+"settings.license_key_name" = "Key 名称";
+"settings.license_days_remaining" = "剩余天数";
 "freefire.title_regular" = "普通 Free Fire";
 "freefire.notice_title" = "注意";
 "freefire.notice_message" = "选择一项并在退出游戏前恢复。";
@@ -37,6 +41,8 @@
 "freefire.inject" = "注入";
 "freefire.activate_patch" = "启用";
 "freefire.deactivate_patch" = "停用";
+"freefire.activate_aim" = "启用瞄准";
+"freefire.bypass" = "Bypass";
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "定位";
 "freefire.mod_skin" = "Mod 皮肤";
@@ -46,7 +52,7 @@
 "freefire.aim_drag" = "拖动瞄准 · 跟随";
 "freefire.aim_magic" = "魔法瞄准 · 高级";
 "freefire.aim_head" = "头部瞄准 · 精准";
-"freefire.aim_neck_95" = "颈部瞄准 · 精准";
+"freefire.aim_neck_95" = "Aim Neck";
 "freefire.aim_chest_95" = "胸部瞄准";
 "freefire.aim_head_95" = "Aim Head";
 "freefire.aim_drag_95" = "Aim Drag";

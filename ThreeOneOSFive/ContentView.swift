@@ -599,7 +599,7 @@ private struct FreeFirePatchView: View {
                                     }
                                 } label: {
                                     Label(
-                                        language.text(isEnabled ? "freefire.restore" : "freefire.activate_patch"),
+                                        language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim"),
                                         systemImage: isEnabled ? "arrow.uturn.backward" : "play.fill"
                                     )
                                     .font(.caption.weight(.heavy))
@@ -612,7 +612,7 @@ private struct FreeFirePatchView: View {
                                 .buttonStyle(BlazePulseButtonStyle())
                                 .modifier(BlazePulseGlow())
                                 .disabled(store.isBusy)
-                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.restore" : "freefire.activate_patch")) \(aimDisplayName(forProjectName: patch.projectName))")
+                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim")) \(aimDisplayName(forProjectName: patch.projectName))")
                             }
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -643,6 +643,21 @@ private struct FreeFirePatchView: View {
                 }
             }
             .padding(16)
+            .frame(maxWidth: .infinity)
+            .background {
+                if game != .capCut {
+                    GeometryReader { geometry in
+                        Image("AimSelectionBackground")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                            .clipped()
+                            .opacity(0.38)
+                            .overlay(Color.black.opacity(0.30))
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
         }
         .navigationTitle(language.text(game.titleKey))
         .navigationBarTitleDisplayMode(.inline)
