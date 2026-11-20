@@ -54,8 +54,8 @@ struct LoginView: View {
                             .font(.system(size: 16, weight: .heavy))
                             .foregroundStyle(.white)
                             .frame(width: 44, height: 44)
-                            .background(AppTheme.glow, in: Circle())
-                            .buttonStyle(.plain)
+                            .background(loginActionGradient, in: Circle())
+                            .buttonStyle(BlazePulseButtonStyle())
                             .accessibilityLabel("Paste license key")
                         }
                         .padding(.horizontal, 14)
@@ -134,7 +134,7 @@ struct LoginView: View {
 
     private var loginActionGradient: LinearGradient {
         LinearGradient(
-            colors: [AppTheme.glow, Color(red: 0.86, green: 0.23, blue: 0.04)],
+            colors: [AppTheme.glow, Color.black.opacity(0.9)],
             startPoint: .leading,
             endPoint: .trailing
         )
