@@ -713,13 +713,13 @@ private struct FreeFirePatchView: View {
                 .contentShape(Rectangle())
                 .onTapGesture {}
 
-            VStack(spacing: 16) {
+            VStack(spacing: 11) {
                 Image(systemName: alert.titleKey == "common.done" ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                    .font(.system(size: 32, weight: .semibold))
+                    .font(.system(size: 25, weight: .semibold))
                     .foregroundStyle(AppTheme.glow)
 
                 Text(language.text(alert.titleKey))
-                    .font(.title3.weight(.bold))
+                    .font(.headline.weight(.bold))
                     .foregroundStyle(
                         LinearGradient(
                             colors: [AppTheme.glow, .white],
@@ -730,7 +730,7 @@ private struct FreeFirePatchView: View {
                     .multilineTextAlignment(.center)
 
                 Text(alert.message(language: language))
-                    .font(.body)
+                    .font(.callout)
                     .foregroundStyle(.white.opacity(0.88))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -761,8 +761,8 @@ private struct FreeFirePatchView: View {
                     .buttonStyle(BlazeButtonStyle())
                 }
             }
-            .padding(24)
-            .frame(maxWidth: 420)
+            .padding(18)
+            .frame(maxWidth: 310)
             .background {
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
                     .fill(.ultraThinMaterial)
@@ -782,8 +782,8 @@ private struct FreeFirePatchView: View {
                         lineWidth: 1.3
                     )
             }
-            .shadow(color: AppTheme.glow.opacity(0.38), radius: 24)
-            .padding(.horizontal, 24)
+            .shadow(color: AppTheme.glow.opacity(0.32), radius: 18)
+            .padding(.horizontal, 28)
             .accessibilityAddTraits(.isModal)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
