@@ -218,6 +218,7 @@ final class LicenseSession: ObservableObject {
     private let deviceID = DeviceIdentity.current
     private let sessionTokenAccount = "session-token"
     private let licenseKeyAccount = "license-key"
+    private var sessionGeneration = 0
 
     init(client: LicenseAPIClient = LicenseAPIClient()) {
         self.client = client
@@ -230,15 +231,19 @@ final class LicenseSession: ObservableObject {
             isChecking = false
             return
         }
+        let requestGeneration = sessionGeneration
         isChecking = !isAuthorized
         defer { isChecking = false }
         do {
             let response = try await client.validate(key: key, deviceID: deviceID)
+            guard requestGeneration == sessionGeneration,
+                  LicenseSecretStore.read(account: licenseKeyAccount) == key else { return }
             licenseKeyName = key
             licenseExpiresAt = response.expiresAt
             isAuthorized = true
             errorMessage = nil
         } catch {
+            guard requestGeneration == sessionGeneration else { return }
             isAuthorized = false
             errorMessage = error.localizedDescription
         }
@@ -253,9 +258,11 @@ final class LicenseSession: ObservableObject {
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
+        let requestGeneration = sessionGeneration
 
         do {
             let response = try await client.activate(key: normalizedKey, deviceID: deviceID)
+            guard requestGeneration == sessionGeneration else { return }
             if let token = response.sessionToken {
                 LicenseSecretStore.write(token, account: sessionTokenAccount)
             }
@@ -265,15 +272,20 @@ final class LicenseSession: ObservableObject {
             isAuthorized = true
             isChecking = false
         } catch {
+            guard requestGeneration == sessionGeneration else { return }
             errorMessage = error.localizedDescription
         }
     }
 
     func signOut() {
+        sessionGeneration += 1
         LicenseSecretStore.delete(account: sessionTokenAccount)
         LicenseSecretStore.delete(account: licenseKeyAccount)
         licenseKeyName = nil
         licenseExpiresAt = nil
+        errorMessage = nil
+        isChecking = false
+        isLoading = false
         isAuthorized = false
     }
 }

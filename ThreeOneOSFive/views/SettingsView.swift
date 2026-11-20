@@ -16,6 +16,8 @@ struct SettingsView: View {
     @StateObject private var pairingController = PairingController()
     @State private var isPairingReady = false
     @State private var isPairingSectionExpanded = false
+    @State private var isLicenseStatusExpanded = true
+    @State private var isLanguageExpanded = true
     @State private var isTunnelConnected: Bool?
     @State private var isPairingImporterPresented = false
     @State private var isPairingImporting = false
@@ -53,54 +55,69 @@ struct SettingsView: View {
                     }
                     .listRowBackground(settingsOptionBackground)
 
-                    Section(language.text("settings.license_status")) {
-                        HStack(spacing: 10) {
-                            Image(systemName: licenseSession.isAuthorized ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
-                                .foregroundStyle(licenseSession.isAuthorized ? Color.green : Color.gray)
-                            Text(language.text(licenseSession.isAuthorized ? "settings.license_active" : "settings.not_activated"))
-                                .font(.subheadline.weight(.semibold))
-                            Spacer(minLength: 0)
-                        }
-                        if licenseSession.isAuthorized {
-                            Label(language.text("settings.license_recognized"), systemImage: "checkmark.circle.fill")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.green)
-                        }
+                    Section {
+                        DisclosureGroup(isExpanded: $isLicenseStatusExpanded) {
+                            HStack(spacing: 10) {
+                                Image(systemName: licenseSession.isAuthorized ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                                    .foregroundStyle(licenseSession.isAuthorized ? Color.green : Color.gray)
+                                Text(language.text(licenseSession.isAuthorized ? "settings.license_active" : "settings.not_activated"))
+                                    .font(.subheadline.weight(.semibold))
+                                Spacer(minLength: 0)
+                            }
+                            if licenseSession.isAuthorized {
+                                Label(language.text("settings.license_recognized"), systemImage: "checkmark.circle.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Color.green)
+                            }
 
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(language.text("settings.license_key_name"))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Text(licenseSession.licenseKeyName ?? "—")
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.primary)
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(language.text("settings.license_key_name"))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                Text(licenseSession.licenseKeyName ?? "—")
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(.primary)
+                                    .textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
 
-                        LabeledContent(
-                            language.text("settings.license_days_remaining"),
-                            value: licenseSession.licenseDaysRemaining.map { "\($0)" } ?? "—"
-                        )
-                        LabeledContent(language.text("settings.license_device_name"), value: UIDevice.current.name)
-                        LabeledContent(language.text("settings.license_device_model"), value: AppInfo.displayMachineName)
-                        LabeledContent(
-                            language.text("settings.license_device_id"),
-                            value: "…\(DeviceIdentity.current.suffix(8))"
-                        )
+                            LabeledContent(
+                                language.text("settings.license_days_remaining"),
+                                value: licenseSession.licenseDaysRemaining.map { "\($0)" } ?? "—"
+                            )
+                            LabeledContent(language.text("settings.license_device_model"), value: AppInfo.displayMachineName)
+                            LabeledContent(
+                                language.text("settings.license_device_id"),
+                                value: "…\(DeviceIdentity.current.suffix(8))"
+                            )
+                            Button(role: .destructive) {
+                                licenseSession.signOut()
+                            } label: {
+                                Label(language.text("settings.sign_out"), systemImage: "rectangle.portrait.and.arrow.right")
+                            }
+                            .buttonStyle(BlazeButtonStyle())
+                        } label: {
+                            Text(language.text("settings.license_status"))
+                                .font(.headline)
+                        }
                     }
                     .listRowBackground(settingsOptionBackground)
 
-                Section(language.text("settings.language")) {
-                    Picker(language.text("settings.language"), selection: $languageCode) {
-                        ForEach(AppLanguage.allCases) { option in
-                            Text(option.displayName).tag(option.rawValue)
+                    Section {
+                        DisclosureGroup(isExpanded: $isLanguageExpanded) {
+                            Picker(language.text("settings.language"), selection: $languageCode) {
+                                ForEach(AppLanguage.allCases) { option in
+                                    Text(option.displayName).tag(option.rawValue)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                        } label: {
+                            Text(language.text("settings.language"))
+                                .font(.headline)
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                }
-                .listRowBackground(settingsOptionBackground)
+                    .listRowBackground(settingsOptionBackground)
 
                 Section(language.text("common.device")) {
                     LabeledContent(language.text("dashboard.hardware_model"), value: AppInfo.displayMachineName)
@@ -242,9 +259,7 @@ struct SettingsView: View {
                 }
                 .listRowBackground(settingsOptionBackground)
                     Section {
-                        Text("Developer BLAZED X")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(AppTheme.glow)
+                        AnimatedBrandTitle(title: "DEVELOPER BLAZED X", alignment: .center)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.vertical, 3)
                     }

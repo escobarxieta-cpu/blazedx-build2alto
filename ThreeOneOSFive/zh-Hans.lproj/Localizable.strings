@@ -32,6 +32,7 @@
 "settings.license_device_name" = "设备名称";
 "settings.license_device_model" = "硬件型号";
 "settings.license_device_id" = "设备 ID（后 8 位）";
+"settings.sign_out" = "退出登录";
 "freefire.title_regular" = "普通 Free Fire";
 "freefire.notice_title" = "注意";
 "freefire.notice_message" = "选择一项并在退出游戏前恢复。";

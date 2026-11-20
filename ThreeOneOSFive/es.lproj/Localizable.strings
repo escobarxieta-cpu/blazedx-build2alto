@@ -26,6 +26,7 @@
 "settings.license_device_name" = "Nombre del dispositivo";
 "settings.license_device_model" = "Modelo de hardware";
 "settings.license_device_id" = "ID del dispositivo (últimos 8)";
+"settings.sign_out" = "Cerrar sesión";
 "settings.tunnel" = "Conexión del túnel";
 "settings.tunnel_checking" = "Comprobando…";
 "settings.tunnel_connected" = "Conectado";

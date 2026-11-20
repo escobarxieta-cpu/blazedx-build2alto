@@ -278,6 +278,7 @@
 "settings.license_device_name" = "Device name";
 "settings.license_device_model" = "Hardware model";
 "settings.license_device_id" = "Device ID (last 8)";
+"settings.sign_out" = "Sign Out";
 "settings.tunnel" = "Tunnel connection";
 "settings.tunnel_checking" = "Checking…";
 "settings.tunnel_connected" = "Connected";

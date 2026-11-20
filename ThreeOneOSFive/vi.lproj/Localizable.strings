@@ -27,6 +27,7 @@
 "settings.license_device_name" = "Tên thiết bị";
 "settings.license_device_model" = "Mẫu phần cứng";
 "settings.license_device_id" = "ID thiết bị (8 ký tự cuối)";
+"settings.sign_out" = "Đăng xuất";
 "freefire.title_regular" = "Free Fire Thường";
 "freefire.notice_title" = "Chú Ý";
 "freefire.notice_message" = "Chọn một tùy chọn và khôi phục trước khi thoát trò chơi.";
