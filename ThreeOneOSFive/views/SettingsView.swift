@@ -16,8 +16,8 @@ struct SettingsView: View {
     @StateObject private var pairingController = PairingController()
     @State private var isPairingReady = false
     @State private var isPairingSectionExpanded = false
-    @State private var isLicenseStatusExpanded = true
-    @State private var isLanguageExpanded = true
+    @State private var isLicenseStatusExpanded = false
+    @State private var isLanguageExpanded = false
     @State private var isTunnelConnected: Bool?
     @State private var isPairingImporterPresented = false
     @State private var isPairingImporting = false
