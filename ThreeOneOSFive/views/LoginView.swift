@@ -53,11 +53,9 @@ struct LoginView: View {
                             .labelStyle(.iconOnly)
                             .font(.system(size: 16, weight: .heavy))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 9)
-                            .background(AppTheme.glow.opacity(0.28), in: Capsule())
-                            .overlay(Capsule().stroke(AppTheme.glow.opacity(0.72), lineWidth: 1))
-                            .buttonStyle(BlazePulseButtonStyle())
+                            .frame(width: 44, height: 44)
+                            .background(AppTheme.glow, in: Circle())
+                            .buttonStyle(.plain)
                             .accessibilityLabel("Paste license key")
                         }
                         .padding(.horizontal, 14)
@@ -80,11 +78,7 @@ struct LoginView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
                         .background(
-                            LinearGradient(
-                                colors: [AppTheme.glow.opacity(0.62), AppTheme.accent.opacity(0.34)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            ),
+                            loginActionGradient,
                             in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                         )
                         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.glow.opacity(0.9), lineWidth: 1))
@@ -107,11 +101,7 @@ struct LoginView: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 15)
                                 .background(
-                                    LinearGradient(
-                                        colors: [AppTheme.glow.opacity(0.62), AppTheme.accent.opacity(0.34)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    ),
+                                    loginActionGradient,
                                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 )
                                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(AppTheme.glow.opacity(0.9), lineWidth: 1))
@@ -138,8 +128,16 @@ struct LoginView: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .tint(AppTheme.accent)
+        .tint(AppTheme.glow)
         .preferredColorScheme(.dark)
+    }
+
+    private var loginActionGradient: LinearGradient {
+        LinearGradient(
+            colors: [AppTheme.glow, Color(red: 0.86, green: 0.23, blue: 0.04)],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
     }
 
     private func submit() {
