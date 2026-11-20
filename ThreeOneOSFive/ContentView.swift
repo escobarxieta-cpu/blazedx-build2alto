@@ -708,9 +708,7 @@ private struct FreeFirePatchView: View {
 
     private func brandedPatchAlert(_ alert: PatchStoreAlert) -> some View {
         ZStack {
-            BlazedInterfaceBackground()
-
-            Color.black.opacity(0.48)
+            Color.black.opacity(0.12)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture {}
@@ -765,7 +763,14 @@ private struct FreeFirePatchView: View {
             }
             .padding(24)
             .frame(maxWidth: 420)
-            .background(Color.black.opacity(0.86), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .fill(Color.black.opacity(0.3))
+                    }
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 26, style: .continuous)
                     .stroke(
