@@ -694,27 +694,97 @@ private struct FreeFirePatchView: View {
         .task {
             await loadPatchLibrary()
         }
-        .alert(item: $store.alert) { alert in
-            let title = Text(language.text(alert.titleKey))
-            let message = Text(alert.message(language: language))
-            if alert.messageKey == "patch.error.pairing_tunnel_required" {
-                return Alert(
-                    title: title,
-                    message: message,
-                    primaryButton: .default(Text(language.text("settings.open_localdevvpn"))) {
+        .overlay {
+            if let alert = store.alert {
+                brandedPatchAlert(alert)
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: store.alert?.id)
+    }
+
+    private func dismissPatchAlert() {
+        store.alert = nil
+    }
+
+    private func brandedPatchAlert(_ alert: PatchStoreAlert) -> some View {
+        ZStack {
+            BlazedInterfaceBackground()
+
+            Color.black.opacity(0.48)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture {}
+
+            VStack(spacing: 16) {
+                Image(systemName: alert.titleKey == "common.done" ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                    .font(.system(size: 32, weight: .semibold))
+                    .foregroundStyle(AppTheme.glow)
+
+                Text(language.text(alert.titleKey))
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [AppTheme.glow, .white],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .multilineTextAlignment(.center)
+
+                Text(alert.message(language: language))
+                    .font(.body)
+                    .foregroundStyle(.white.opacity(0.88))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if alert.messageKey == "patch.error.pairing_tunnel_required" {
+                    Button {
+                        dismissPatchAlert()
                         if let url = URL(string: "localdevvpn://") {
                             openURL(url)
                         }
-                    },
-                    secondaryButton: .cancel(Text(language.text("common.cancel")))
-                )
+                    } label: {
+                        Label(language.text("settings.open_localdevvpn"), systemImage: "network")
+                    }
+                    .buttonStyle(BlazeButtonStyle())
+
+                    Button {
+                        dismissPatchAlert()
+                    } label: {
+                        Text(language.text("common.cancel"))
+                    }
+                    .buttonStyle(BlazeButtonStyle())
+                } else {
+                    Button {
+                        dismissPatchAlert()
+                    } label: {
+                        Label(language.text("common.ok"), systemImage: "checkmark")
+                    }
+                    .buttonStyle(BlazeButtonStyle())
+                }
             }
-            return Alert(
-                title: title,
-                message: message,
-                dismissButton: .default(Text(language.text("common.ok")))
-            )
+            .padding(24)
+            .frame(maxWidth: 420)
+            .background(Color.black.opacity(0.86), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [AppTheme.glow, AppTheme.accent.opacity(0.62), AppTheme.glow],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.3
+                    )
+            }
+            .shadow(color: AppTheme.glow.opacity(0.38), radius: 24)
+            .padding(.horizontal, 24)
+            .accessibilityAddTraits(.isModal)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea()
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        .zIndex(100)
     }
 
     // MARK: - Hàm tải patch (chạy background)

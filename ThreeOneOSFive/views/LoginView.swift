@@ -48,8 +48,8 @@ struct LoginView: View {
                                 licenseKey = UIPasteboard.general.string ?? ""
                                 keyFieldFocused = true
                             } label: {
-                                Label("Paste", systemImage: "doc.on.clipboard")
-                                    .font(.caption.weight(.heavy))
+                                Image(systemName: "doc.on.clipboard")
+                                    .font(.system(size: 16, weight: .heavy))
                                     .foregroundStyle(.white)
                                     .padding(.horizontal, 11)
                                     .padding(.vertical, 9)
@@ -147,9 +147,13 @@ struct LoginView: View {
     }
 
     private func contactCreatorOnWhatsApp() {
-        let message = "I am interested in buying a key for the injector"
-        guard let encoded = message.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-              let url = URL(string: "https://wa.me/50488660226?text=\(encoded)") else { return }
+        let message = "Hola, me interesa comprar una key para el inyector. ¿Me puedes dar más información?"
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = "wa.me"
+        components.path = "/50488660226"
+        components.queryItems = [URLQueryItem(name: "text", value: message)]
+        guard let url = components.url else { return }
         openURL(url)
     }
 }
