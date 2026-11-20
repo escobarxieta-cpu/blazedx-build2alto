@@ -466,7 +466,8 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ThreeOneOSFive/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = SupportPatch;
+				INFOPLIST_KEY_CFBundleDisplayName = "𝐁𝐥𝐳𝐞 𝐈𝐧𝐲𝐞𝐜𝐭𝐨𝐫";
+				INFOPLIST_KEY_CFBundleName = "𝐁𝐥𝐳𝐞 𝐈𝐧𝐲𝐞𝐜𝐭𝐨𝐫";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -503,7 +504,8 @@
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ThreeOneOSFive/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = SupportPatch;
+				INFOPLIST_KEY_CFBundleDisplayName = "𝐁𝐥𝐳𝐞 𝐈𝐧𝐲𝐞𝐜𝐭𝐨𝐫";
+				INFOPLIST_KEY_CFBundleName = "𝐁𝐥𝐳𝐞 𝐈𝐧𝐲𝐞𝐜𝐭𝐨𝐫";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
