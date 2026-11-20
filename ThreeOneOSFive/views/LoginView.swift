@@ -44,18 +44,19 @@ struct LoginView: View {
                                 .submitLabel(.done)
                                 .onSubmit { submit() }
 
-                            Button {
-                                licenseKey = UIPasteboard.general.string ?? ""
+                            PasteButton(payloadType: String.self) { pastedStrings in
+                                guard let pastedKey = pastedStrings.first?.trimmingCharacters(in: .whitespacesAndNewlines),
+                                      !pastedKey.isEmpty else { return }
+                                licenseKey = pastedKey
                                 keyFieldFocused = true
-                            } label: {
-                                Image(systemName: "doc.on.clipboard")
-                                    .font(.system(size: 16, weight: .heavy))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 11)
-                                    .padding(.vertical, 9)
-                                    .background(AppTheme.glow.opacity(0.28), in: Capsule())
-                                    .overlay(Capsule().stroke(AppTheme.glow.opacity(0.72), lineWidth: 1))
                             }
+                            .labelStyle(.iconOnly)
+                            .font(.system(size: 16, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 9)
+                            .background(AppTheme.glow.opacity(0.28), in: Capsule())
+                            .overlay(Capsule().stroke(AppTheme.glow.opacity(0.72), lineWidth: 1))
                             .buttonStyle(BlazePulseButtonStyle())
                             .accessibilityLabel("Paste license key")
                         }
