@@ -614,3 +614,7 @@
 "wallpaper.error.install" = "Installation failed and any descriptors added during this attempt were rolled back.";
 "wallpaper.error.restore" = "Support Patch could not safely remove every descriptor from this installation.";
 "wallpaper.error.unknown" = "An unexpected error occurred. Review Session Logs for details.";
+
+"maintenance.title" = "App temporarily unavailable";
+"maintenance.message" = "We're carrying out maintenance. Please try again later.";
+"maintenance.retry" = "Check again";

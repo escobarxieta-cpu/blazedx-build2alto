@@ -78,3 +78,12 @@ El administrador crea las credenciales del revendedor. En el **otro bot de Teleg
 Todos los planes de revendedor (15, 20, 30 y 40 días) descuentan **$5 USD** por key. Si el saldo es inferior a $5, el bot impide generar y le muestra el contacto del owner `@blazed_x`. Se valida el bloqueo del revendedor en cada operación, incluso si ya había iniciado sesión.
 
 **Seguridad:** Nunca compartas tokens de BotFather. La contraseña de revendedor se pide en un chat privado y se intenta borrar el mensaje que la contiene, pero Telegram no garantiza su eliminación de todos los dispositivos. Utiliza contraseñas únicas. El owner puede revisar `/resellers` para ver saldos y bloqueos.
+
+
+## Mantenimiento remoto
+
+La app consulta `GET /v1/app/status` al abrirse, al volver al primer plano y durante su refresco periódico. Si `maintenance_enabled` es `true`, muestra una pantalla de mantenimiento y la API rechaza las rutas de activación y validación. La ruta de estado es pública y solo informa si el servicio está disponible; el cambio de estado se reserva al administrador autenticado por Telegram.
+
+En el bot administrador, usa `/maintenance` para consultar el estado, `/maintenance on [mensaje]` para bloquear el acceso y `/maintenance off` para reabrirlo. Los mismos controles aparecen como botones en el menú `/start`. El mensaje es opcional y admite hasta 240 caracteres.
+
+El servicio Render que actualmente usa la app no incorpora esta ruta hasta que se despliegue el backend actualizado desde `license-api`. El cliente trata un 404 de `/v1/app/status` como servidor antiguo y conserva la validación de licencia existente; por eso, compilar la IPA por sí solo no activa el interruptor remoto.
