@@ -662,20 +662,7 @@ private struct FreeFirePatchView: View {
             }
             .padding(16)
             .frame(maxWidth: 430)
-            .background {
-                GeometryReader { geometry in
-                    ZStack {
-                        Image("AimSelectionBackground")
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: geometry.size.width, height: geometry.size.height)
-                            .clipped()
-                            .opacity(0.44)
-                        Color.black.opacity(0.62)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
-                }
-            }
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 25, style: .continuous)
                     .stroke(
