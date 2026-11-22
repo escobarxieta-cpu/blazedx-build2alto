@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFoundation
 
 struct ContentView: View {
     @Environment(\.appLanguage) private var language
@@ -396,6 +397,7 @@ private struct FreeFirePatchView: View {
     @State private var isLoading = true
     @State private var loadError: String?
     @State private var isGameAvailable: Bool
+    @State private var actionVoicePlayer: AVAudioPlayer?
 
     init(game: FreeFireGame) {
         self.game = game
@@ -473,6 +475,25 @@ private struct FreeFirePatchView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private func playAimActionVoice(assetName: String) {
+        guard let asset = NSDataAsset(name: assetName, bundle: .main) else {
+            log("aim action voice asset unavailable")
+            return
+        }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+            actionVoicePlayer?.stop()
+            let player = try AVAudioPlayer(data: asset.data)
+            actionVoicePlayer = player
+            player.prepareToPlay()
+            player.play()
+        } catch {
+            log("aim action voice playback failed")
+        }
+    }
+
     private func locationDisplayName(for item: PatchLibraryItem) -> String {
         switch item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent {
         case "Súng Trắng": return language.text("freefire.white_gun")
@@ -500,7 +521,22 @@ private struct FreeFirePatchView: View {
 
     // MARK: - Body
     var body: some View {
-        ScrollView {
+        ZStack {
+            if game != .capCut {
+                GeometryReader { geometry in
+                    Image("AimSelectionBackground")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .clipped()
+                        .opacity(0.38)
+                        .overlay(Color.black.opacity(0.30))
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            }
+
+            ScrollView {
             VStack(spacing: 16) {
                 HStack(spacing: 14) {
                     FreeFireArtwork(game: game, size: 104)
@@ -597,9 +633,10 @@ private struct FreeFirePatchView: View {
                                     withAnimation(.spring(response: 0.32, dampingFraction: 0.64)) {
                                         store.toggleBundledPatch(patch)
                                     }
+                                    playAimActionVoice(assetName: isEnabled ? "AimDeactivateVoice" : "AimActivateVoice")
                                 } label: {
                                     Label(
-                                        language.text(isEnabled ? "freefire.restore" : "freefire.activate_patch"),
+                                        language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim"),
                                         systemImage: isEnabled ? "arrow.uturn.backward" : "play.fill"
                                     )
                                     .font(.caption.weight(.heavy))
@@ -612,7 +649,7 @@ private struct FreeFirePatchView: View {
                                 .buttonStyle(BlazePulseButtonStyle())
                                 .modifier(BlazePulseGlow())
                                 .disabled(store.isBusy)
-                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.restore" : "freefire.activate_patch")) \(aimDisplayName(forProjectName: patch.projectName))")
+                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim")) \(aimDisplayName(forProjectName: patch.projectName))")
                             }
                             .padding(14)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -643,36 +680,116 @@ private struct FreeFirePatchView: View {
                 }
             }
             .padding(16)
+            .frame(maxWidth: .infinity)
         }
+        }
+        .background(game == .capCut ? Color.clear : Color.black)
         .navigationTitle(language.text(game.titleKey))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(game == .capCut ? .visible : .hidden, for: .navigationBar)
+        .toolbarBackground(game == .capCut ? .visible : .hidden, for: .tabBar)
         .onAppear {
             isGameAvailable = game.canOpen()
         }
         .task {
             await loadPatchLibrary()
         }
-        .alert(item: $store.alert) { alert in
-            let title = Text(language.text(alert.titleKey))
-            let message = Text(alert.message(language: language))
-            if alert.messageKey == "patch.error.pairing_tunnel_required" {
-                return Alert(
-                    title: title,
-                    message: message,
-                    primaryButton: .default(Text(language.text("settings.open_localdevvpn"))) {
+        .overlay {
+            if let alert = store.alert {
+                brandedPatchAlert(alert)
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: store.alert?.id)
+    }
+
+    private func dismissPatchAlert() {
+        store.alert = nil
+    }
+
+    private func brandedPatchAlert(_ alert: PatchStoreAlert) -> some View {
+        ZStack {
+            Color.black.opacity(0.12)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture {}
+
+            VStack(spacing: 11) {
+                Image(systemName: alert.titleKey == "common.done" ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                    .font(.system(size: 25, weight: .semibold))
+                    .foregroundStyle(AppTheme.glow)
+
+                Text(language.text(alert.titleKey))
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [AppTheme.glow, .white],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .multilineTextAlignment(.center)
+
+                Text(alert.message(language: language))
+                    .font(.callout)
+                    .foregroundStyle(.white.opacity(0.88))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if alert.messageKey == "patch.error.pairing_tunnel_required" {
+                    Button {
+                        dismissPatchAlert()
                         if let url = URL(string: "localdevvpn://") {
                             openURL(url)
                         }
-                    },
-                    secondaryButton: .cancel(Text(language.text("common.cancel")))
-                )
+                    } label: {
+                        Label(language.text("settings.open_localdevvpn"), systemImage: "network")
+                    }
+                    .buttonStyle(BlazeButtonStyle())
+
+                    Button {
+                        dismissPatchAlert()
+                    } label: {
+                        Text(language.text("common.cancel"))
+                    }
+                    .buttonStyle(BlazeButtonStyle())
+                } else {
+                    Button {
+                        dismissPatchAlert()
+                    } label: {
+                        Label(language.text("common.ok"), systemImage: "checkmark")
+                    }
+                    .buttonStyle(BlazeButtonStyle())
+                }
             }
-            return Alert(
-                title: title,
-                message: message,
-                dismissButton: .default(Text(language.text("common.ok")))
-            )
+            .padding(18)
+            .frame(maxWidth: 310)
+            .background {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .fill(Color.black.opacity(0.3))
+                    }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [AppTheme.glow, AppTheme.accent.opacity(0.62), AppTheme.glow],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.3
+                    )
+            }
+            .shadow(color: AppTheme.glow.opacity(0.32), radius: 18)
+            .padding(.horizontal, 28)
+            .accessibilityAddTraits(.isModal)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea()
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        .zIndex(100)
     }
 
     // MARK: - Hàm tải patch (chạy background)

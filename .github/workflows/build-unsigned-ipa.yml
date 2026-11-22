@@ -12,7 +12,7 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-ipa:
@@ -60,13 +60,10 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/SupportPatch-unsigned.ipa" Payload)
           test -s "$GITHUB_WORKSPACE/SupportPatch-unsigned.ipa"
 
-      - name: Publish unsigned IPA release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          TAG="ipa-95-aim-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" SupportPatch-unsigned.ipa \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "SupportPatch 95 aim $TAG" \
-            --notes "Unsigned SupportPatch build with the 95-series aim packages in the aim selection tab."
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SupportPatch-unsigned-ipa
+          path: SupportPatch-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 3

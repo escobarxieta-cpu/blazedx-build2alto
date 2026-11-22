@@ -16,6 +16,7 @@ private func retainGrappaTokenSymbol(
 @main
 struct ThreeOneOSFiveApp: App {
     @StateObject private var appState = AppState()
+    @StateObject private var licenseSession = LicenseSession()
     @StateObject private var patchDraftCoordinator = PatchDraftCoordinator()
     @StateObject private var fileOperationCoordinator = FileOperationCoordinator()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
@@ -50,10 +51,15 @@ struct ThreeOneOSFiveApp: App {
             Group {
                 if appState.securityBlocked {
                     SecurityBlockView(reason: appState.securityMessage)
+                } else if licenseSession.isChecking {
+                    ProgressView("Verificando licencia…")
+                } else if !licenseSession.isAuthorized {
+                    LoginView(session: licenseSession)
                 } else {
                     ZStack {
                         ContentView()
                             .environmentObject(appState)
+                            .environmentObject(licenseSession)
                             .environmentObject(patchDraftCoordinator)
                             .environmentObject(fileOperationCoordinator)
                             .environment(\.appLanguage, language)
@@ -98,6 +104,7 @@ struct ThreeOneOSFiveApp: App {
                 patchDraftCoordinator.presentImport(url)
             }
             .onAppear {
+                Task { await licenseSession.refresh() }
                 appState.evaluateRuntimeSecurity()
                 if !showOnboarding {
                     appState.detectSupport()
@@ -106,6 +113,7 @@ struct ThreeOneOSFiveApp: App {
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active else { return }
+                Task { await licenseSession.refresh() }
                 appState.evaluateRuntimeSecurity()
                 guard !showOnboarding else { return }
                 appState.detectSupport()
@@ -114,6 +122,7 @@ struct ThreeOneOSFiveApp: App {
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 30_000_000_000)
                     guard scenePhase == .active else { continue }
+                    await licenseSession.refresh()
                     appState.evaluateRuntimeSecurity()
                 }
             }
