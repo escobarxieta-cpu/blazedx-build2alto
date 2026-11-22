@@ -195,7 +195,3 @@
 
 "patch.applied_message" = "Inyección completada. Se guardaron copias de los archivos originales.";
 "patch.restored_message" = "Restauración completada. Se restauraron los archivos originales.";
-
-"maintenance.title" = "Aplicación en mantenimiento";
-"maintenance.message" = "Estamos realizando tareas de mantenimiento. Inténtalo más tarde.";
-"maintenance.retry" = "Volver a comprobar";

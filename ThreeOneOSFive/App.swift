@@ -53,11 +53,6 @@ struct ThreeOneOSFiveApp: App {
                     SecurityBlockView(reason: appState.securityMessage)
                 } else if licenseSession.isChecking {
                     ProgressView("Verificando licencia…")
-                } else if licenseSession.isMaintenanceMode {
-                    MaintenanceView(message: licenseSession.maintenanceMessage) {
-                        Task { await licenseSession.refresh() }
-                    }
-                    .environment(\.appLanguage, language)
                 } else if !licenseSession.isAuthorized {
                     LoginView(session: licenseSession)
                 } else {
@@ -152,47 +147,6 @@ struct SecurityBlockView: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white.opacity(0.8))
                     .frame(maxWidth: 420)
-            }
-            .padding(24)
-        }
-    }
-}
-
-struct MaintenanceView: View {
-    @Environment(\.appLanguage) private var language
-    let message: String?
-    let onRetry: () -> Void
-
-    private var displayedMessage: String {
-        guard let message = message?.trimmingCharacters(in: .whitespacesAndNewlines), !message.isEmpty else {
-            return language.text("maintenance.message")
-        }
-        return message
-    }
-
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 18) {
-                Image(systemName: "wrench.and.screwdriver.fill")
-                    .font(.system(size: 46, weight: .bold))
-                    .foregroundStyle(.orange)
-                Text(language.text("maintenance.title"))
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                Text(displayedMessage)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 420)
-                Button(action: onRetry) {
-                    Text(language.text("maintenance.retry"))
-                        .font(.headline)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 10)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.orange)
             }
             .padding(24)
         }

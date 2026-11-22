@@ -31,7 +31,6 @@ RESELLER_TOKEN = os.getenv("TELEGRAM_RESELLER_BOT_TOKEN", "").strip()
 # Credit is stored in integer US cents.
 RESELLER_PLANS = {f"{days}d": {"label": f"{days} days", "seconds": days * 86400, "price": 500} for days in (15, 20, 30, 40)}
 OWNER_USERNAME = "@blazed_x"
-DEFAULT_MAINTENANCE_MESSAGE = "La aplicación está temporalmente en mantenimiento. Inténtalo más tarde."
 ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_AMOUNT, ADMIN_DAYS, ADMIN_KEY_TARGET = range(5)
 RESELLER_USERNAME, RESELLER_PASSWORD = range(5, 7)
 
@@ -47,7 +46,6 @@ def admin_menu() -> InlineKeyboardMarkup:
         [InlineKeyboardButton("👥 Ver revendedores", callback_data="admin:list")],
         [InlineKeyboardButton("🚫 Bloquear key", callback_data="admin:flow:bankey"), InlineKeyboardButton("🔄 Reset key", callback_data="admin:flow:resetkey")],
         [InlineKeyboardButton("🔎 Consultar key", callback_data="admin:flow:checkkey")],
-        [InlineKeyboardButton("🛠 Mantenimiento ON", callback_data="admin:maintenance:on"), InlineKeyboardButton("✅ Mantenimiento OFF", callback_data="admin:maintenance:off")],
     ])
     return InlineKeyboardMarkup(rows)
 
@@ -118,57 +116,12 @@ def init_db() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_licenses_key ON licenses(license_key);
             CREATE INDEX IF NOT EXISTS idx_licenses_device ON licenses(bound_device_id);
-            CREATE TABLE IF NOT EXISTS app_settings (
-                setting_key TEXT PRIMARY KEY,
-                setting_value TEXT NOT NULL,
-                updated_at BIGINT NOT NULL
-            );
             ALTER TABLE resellers ENABLE ROW LEVEL SECURITY;
             ALTER TABLE licenses ENABLE ROW LEVEL SECURITY;
             """
         for statement in ddl.split(";"):
             if statement.strip():
                 connection.execute(statement)
-        now = int(time.time())
-        for setting_key, setting_value in (
-            ("maintenance_enabled", "false"),
-            ("maintenance_message", DEFAULT_MAINTENANCE_MESSAGE),
-        ):
-            connection.execute(
-                "INSERT INTO app_settings (setting_key, setting_value, updated_at) VALUES (%s, %s, %s) ON CONFLICT (setting_key) DO NOTHING",
-                (setting_key, setting_value, now),
-            )
-        connection.commit()
-
-
-def get_maintenance_status() -> dict[str, object]:
-    with closing(db()) as connection:
-        rows = connection.execute(
-            "SELECT setting_key, setting_value FROM app_settings WHERE setting_key IN (%s, %s)",
-            ("maintenance_enabled", "maintenance_message"),
-        ).fetchall()
-    settings = {row["setting_key"]: row["setting_value"] for row in rows}
-    enabled = str(settings.get("maintenance_enabled", "false")).strip().lower() in {"1", "true", "yes", "on"}
-    message = str(settings.get("maintenance_message", DEFAULT_MAINTENANCE_MESSAGE)).strip()
-    return {
-        "maintenance_enabled": enabled,
-        "maintenance_message": message or DEFAULT_MAINTENANCE_MESSAGE,
-    }
-
-
-def set_maintenance(enabled: bool, message: str = DEFAULT_MAINTENANCE_MESSAGE) -> None:
-    now = int(time.time())
-    values = (
-        ("maintenance_enabled", "true" if enabled else "false"),
-        ("maintenance_message", message.strip()[:240] or DEFAULT_MAINTENANCE_MESSAGE),
-    )
-    with closing(db()) as connection:
-        for setting_key, setting_value in values:
-            connection.execute(
-                "INSERT INTO app_settings (setting_key, setting_value, updated_at) VALUES (%s, %s, %s) "
-                "ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = EXCLUDED.updated_at",
-                (setting_key, setting_value, now),
-            )
         connection.commit()
 
 
@@ -229,11 +182,6 @@ class ActivationResponse(BaseModel):
     message: Optional[str] = None
 
 
-class AppServiceStatus(BaseModel):
-    maintenance_enabled: bool
-    maintenance_message: str
-
-
 app = FastAPI(title="Blazed X Injector Premium License API", version="1.0.0")
 
 
@@ -242,20 +190,11 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/v1/app/status", response_model=AppServiceStatus)
-def app_service_status() -> AppServiceStatus:
-    return AppServiceStatus(**get_maintenance_status())
-
-
 def check_license(key: str, device_id: str, *, bind: bool) -> ActivationResponse:
     key = key.strip().upper()
     device_id = device_id.strip()
     if not key or not device_id or len(device_id) > 128:
         raise HTTPException(status_code=400, detail="Valid key and device_id are required")
-
-    status = get_maintenance_status()
-    if status["maintenance_enabled"]:
-        return ActivationResponse(valid=False, message=str(status["maintenance_message"]))
 
     now = int(time.time())
     with closing(db()) as connection:
@@ -305,37 +244,8 @@ def admin_help() -> str:
         "/resetkey BLAZED-XXXXX-XXXXX-XXXXX\n"
         "/bankey BLAZED-XXXXX-XXXXX-XXXXX\n"
         "/checkkey BLAZED-XXXXX-XXXXX-XXXXX\n"
-        "/maintenance on|off [mensaje] — activar o quitar mantenimiento\n"
-        "/resellers — consultar saldos y bloqueos de revendedores\n"
+        "/resellers — consultar revendedores\n"
         "/cancel — cancelar operación"
-    )
-
-
-async def admin_maintenance(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    if not is_admin(update) or not update.effective_chat or update.effective_chat.type != "private":
-        await update.effective_message.reply_text("Solo el owner puede cambiar el mantenimiento en un chat privado.")
-        return
-    if not context.args:
-        status = get_maintenance_status()
-        state = "ACTIVADO" if status["maintenance_enabled"] else "desactivado"
-        await update.effective_message.reply_text(
-            f"Mantenimiento: {state}\nUso: /maintenance on [mensaje] o /maintenance off"
-        )
-        return
-
-    mode = context.args[0].strip().lower()
-    if mode not in {"on", "off"}:
-        await update.effective_message.reply_text("Uso: /maintenance on [mensaje] o /maintenance off")
-        return
-    enabled = mode == "on"
-    message = " ".join(context.args[1:]).strip() if enabled else DEFAULT_MAINTENANCE_MESSAGE
-    if len(message) > 240:
-        await update.effective_message.reply_text("El mensaje de mantenimiento debe tener como máximo 240 caracteres.")
-        return
-    set_maintenance(enabled, message or DEFAULT_MAINTENANCE_MESSAGE)
-    await update.effective_message.reply_text(
-        "🛠 Mantenimiento activado. La app bloqueará activaciones y validaciones nuevas."
-        if enabled else "✅ Mantenimiento desactivado."
     )
 
 
@@ -506,14 +416,6 @@ async def admin_menu_callback(update: Update, context: ContextTypes.DEFAULT_TYPE
     action = update.callback_query.data
     if action == "admin:list":
         await admin_list(update, context)
-        return
-    if action == "admin:maintenance:on":
-        set_maintenance(True)
-        await update.effective_message.reply_text("🛠 Mantenimiento activado.")
-        return
-    if action == "admin:maintenance:off":
-        set_maintenance(False)
-        await update.effective_message.reply_text("✅ Mantenimiento desactivado.")
         return
     plan = action.removeprefix("admin:key:")
     try:
@@ -728,7 +630,6 @@ def build_admin_bot() -> Optional[Application]:
     bot = Application.builder().token(ADMIN_TOKEN).build()
     bot.add_handler(CommandHandler("start", admin_start))
     bot.add_handler(CommandHandler("help", admin_start))
-    bot.add_handler(CommandHandler("maintenance", admin_maintenance))
     bot.add_handler(ConversationHandler(
         entry_points=[CommandHandler(name, admin_flow_start) for name in ("newreseller", "credit", "blockreseller")]
             + [CallbackQueryHandler(admin_flow_start, pattern=r"^admin:flow:")],
@@ -741,7 +642,7 @@ def build_admin_bot() -> Optional[Application]:
         },
         fallbacks=[CommandHandler("cancel", admin_flow_cancel)],
     ))
-    bot.add_handler(CallbackQueryHandler(admin_menu_callback, pattern=r"^admin:(key:|list$|maintenance:(on|off)$)"))
+    bot.add_handler(CallbackQueryHandler(admin_menu_callback, pattern=r"^admin:(key:|list$)"))
     bot.add_handler(CommandHandler("newkey", admin_new_key))
     bot.add_handler(CommandHandler("resellers", admin_list))
     bot.add_handler(CommandHandler("resetkey", admin_reset))

@@ -398,6 +398,7 @@ private struct FreeFirePatchView: View {
     @State private var loadError: String?
     @State private var isGameAvailable: Bool
     @State private var actionVoicePlayer: AVAudioPlayer?
+    @State private var showFloatingAimPanel = false
 
     init(game: FreeFireGame) {
         self.game = game
@@ -519,6 +520,164 @@ private struct FreeFirePatchView: View {
         }
     }
 
+    private func aimPatchRow(for patch: BundledPatch) -> some View {
+        let item = store.items.first(where: { $0.project?.name == patch.projectName })
+        let isEnabled = item.map { DevicePatchService.latestReceipt(projectID: $0.id) != nil } ?? false
+        let color = aimColor(for: patch)
+
+        return HStack(spacing: 12) {
+            Image(systemName: "scope")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(LinearGradient(colors: [color, AppTheme.glow], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 42, height: 42)
+                .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(aimDisplayName(forProjectName: patch.projectName))
+                    .font(.subheadline.weight(.heavy))
+                    .foregroundStyle(LinearGradient(colors: [color, .white], startPoint: .leading, endPoint: .trailing))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+                Text(language.text(item == nil ? "dashboard.unavailable" : (isEnabled ? "freefire.restore" : "freefire.inject")))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(color.opacity(0.95))
+            }
+            Spacer(minLength: 4)
+            Button {
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.64)) {
+                    store.toggleBundledPatch(patch)
+                }
+                playAimActionVoice(assetName: isEnabled ? "AimDeactivateVoice" : "AimActivateVoice")
+            } label: {
+                Label(
+                    language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim"),
+                    systemImage: isEnabled ? "arrow.uturn.backward" : "play.fill"
+                )
+                .font(.caption.weight(.heavy))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(AppTheme.glow.opacity(isEnabled ? 0.42 : 0.22), in: Capsule())
+                .overlay(Capsule().stroke(AppTheme.glow.opacity(isEnabled ? 0.95 : 0.66), lineWidth: 1))
+            }
+            .buttonStyle(BlazePulseButtonStyle())
+            .modifier(BlazePulseGlow())
+            .disabled(store.isBusy)
+            .accessibilityLabel("\(language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim")) \(aimDisplayName(forProjectName: patch.projectName))")
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.glow.opacity(isEnabled ? 0.19 : 0.085), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color.opacity(isEnabled ? 0.92 : 0.56), lineWidth: 1))
+        .modifier(BlazePulseGlow())
+        .animation(.easeInOut(duration: 0.25), value: isEnabled)
+    }
+
+    private func circularBrandLogo(size: CGFloat) -> some View {
+        Image("BlazedXLogo")
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay(Circle().stroke(AppTheme.glow.opacity(0.92), lineWidth: 1.3))
+            .shadow(color: AppTheme.glow.opacity(0.42), radius: 10)
+            .accessibilityLabel("BLAZED X")
+    }
+
+    private var floatingAimLauncher: some View {
+        Button {
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+                showFloatingAimPanel = true
+            }
+        } label: {
+            ZStack(alignment: .bottomTrailing) {
+                circularBrandLogo(size: 56)
+                Image(systemName: "scope")
+                    .font(.system(size: 12, weight: .black))
+                    .foregroundStyle(.white)
+                    .frame(width: 23, height: 23)
+                    .background(AppTheme.glow, in: Circle())
+                    .overlay(Circle().stroke(Color.black, lineWidth: 1))
+                    .offset(x: 3, y: 3)
+            }
+            .frame(width: 64, height: 64)
+            .padding(3)
+            .background(Color.black.opacity(0.55), in: Circle())
+            .overlay(Circle().stroke(AppTheme.glow.opacity(0.82), lineWidth: 1.2))
+        }
+        .buttonStyle(.plain)
+        .modifier(BlazePulseGlow())
+        .accessibilityLabel(language.text("freefire.aim_selection"))
+    }
+
+    private var floatingAimPanel: some View {
+        ZStack {
+            Color.black.opacity(0.62)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture {}
+
+            VStack(spacing: 12) {
+                HStack(spacing: 11) {
+                    circularBrandLogo(size: 46)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(language.text("freefire.aim_selection"))
+                            .font(.headline.weight(.heavy))
+                            .foregroundStyle(.white)
+                        Text(language.text(game.titleKey))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.glow)
+                    }
+                    Spacer(minLength: 4)
+                    Button {
+                        withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+                            showFloatingAimPanel = false
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 14, weight: .black))
+                            .foregroundStyle(.white)
+                            .frame(width: 36, height: 36)
+                            .background(AppTheme.glow.opacity(0.2), in: Circle())
+                            .overlay(Circle().stroke(AppTheme.glow.opacity(0.8), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(language.text("common.close"))
+                }
+
+                if store.isBusy {
+                    ProgressView(language.text("patch.operation_in_progress"))
+                        .font(.footnote)
+                        .tint(AppTheme.glow)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                ScrollView {
+                    VStack(spacing: 10) {
+                        ForEach(game.bundledPatches, id: \.resourceName) { patch in
+                            aimPatchRow(for: patch)
+                        }
+                    }
+                }
+                .frame(maxHeight: 470)
+            }
+            .padding(16)
+            .frame(maxWidth: 430)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 25, style: .continuous)
+                    .stroke(
+                        LinearGradient(colors: [AppTheme.glow, AppTheme.accent.opacity(0.58), AppTheme.glow], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1.3
+                    )
+            )
+            .shadow(color: AppTheme.glow.opacity(0.34), radius: 20)
+            .padding(.horizontal, 18)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+        .zIndex(80)
+    }
+
     // MARK: - Body
     var body: some View {
         ZStack {
@@ -609,54 +768,7 @@ private struct FreeFirePatchView: View {
                         }
                     } else {
                         ForEach(game.bundledPatches, id: \.resourceName) { patch in
-                            let item = store.items.first(where: { $0.project?.name == patch.projectName })
-                            let isEnabled = item.map { DevicePatchService.latestReceipt(projectID: $0.id) != nil } ?? false
-                            let color = aimColor(for: patch)
-                            HStack(spacing: 12) {
-                                Image(systemName: "scope")
-                                    .font(.system(size: 20, weight: .bold))
-                                    .foregroundStyle(LinearGradient(colors: [color, AppTheme.glow], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    .frame(width: 42, height: 42)
-                                    .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(aimDisplayName(forProjectName: patch.projectName))
-                                        .font(.subheadline.weight(.heavy))
-                                        .foregroundStyle(LinearGradient(colors: [color, .white], startPoint: .leading, endPoint: .trailing))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.82)
-                                    Text(language.text(item == nil ? "dashboard.unavailable" : (isEnabled ? "freefire.restore" : "freefire.inject")))
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(color.opacity(0.95))
-                                }
-                                Spacer(minLength: 4)
-                                Button {
-                                    withAnimation(.spring(response: 0.32, dampingFraction: 0.64)) {
-                                        store.toggleBundledPatch(patch)
-                                    }
-                                    playAimActionVoice(assetName: isEnabled ? "AimDeactivateVoice" : "AimActivateVoice")
-                                } label: {
-                                    Label(
-                                        language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim"),
-                                        systemImage: isEnabled ? "arrow.uturn.backward" : "play.fill"
-                                    )
-                                    .font(.caption.weight(.heavy))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 10)
-                                    .background(AppTheme.glow.opacity(isEnabled ? 0.42 : 0.22), in: Capsule())
-                                    .overlay(Capsule().stroke(AppTheme.glow.opacity(isEnabled ? 0.95 : 0.66), lineWidth: 1))
-                                }
-                                .buttonStyle(BlazePulseButtonStyle())
-                                .modifier(BlazePulseGlow())
-                                .disabled(store.isBusy)
-                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim")) \(aimDisplayName(forProjectName: patch.projectName))")
-                            }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(AppTheme.glow.opacity(isEnabled ? 0.19 : 0.085), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color.opacity(isEnabled ? 0.92 : 0.56), lineWidth: 1))
-                            .modifier(BlazePulseGlow())
-                            .animation(.easeInOut(duration: 0.25), value: isEnabled)
+                            aimPatchRow(for: patch)
                         }
                     }
 
@@ -694,11 +806,26 @@ private struct FreeFirePatchView: View {
         .task {
             await loadPatchLibrary()
         }
-        .overlay {
-            if let alert = store.alert {
-                brandedPatchAlert(alert)
+        .overlay(alignment: .bottomTrailing) {
+            if game != .capCut && !showFloatingAimPanel {
+                floatingAimLauncher
+                    .padding(.trailing, 18)
+                    .padding(.bottom, 28)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .zIndex(20)
             }
         }
+        .overlay {
+            ZStack {
+                if game != .capCut && showFloatingAimPanel {
+                    floatingAimPanel
+                }
+                if let alert = store.alert {
+                    brandedPatchAlert(alert)
+                }
+            }
+        }
+        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: showFloatingAimPanel)
         .animation(.spring(response: 0.3, dampingFraction: 0.86), value: store.alert?.id)
     }
 

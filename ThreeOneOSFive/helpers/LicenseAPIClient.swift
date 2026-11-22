@@ -37,16 +37,6 @@ struct LicenseActivationResponse: Decodable {
     }
 }
 
-struct AppServiceStatus: Decodable {
-    let maintenanceEnabled: Bool
-    let maintenanceMessage: String?
-
-    enum CodingKeys: String, CodingKey {
-        case maintenanceEnabled = "maintenance_enabled"
-        case maintenanceMessage = "maintenance_message"
-    }
-}
-
 enum LicenseAPIError: LocalizedError {
     case invalidURL
     case invalidResponse
@@ -70,32 +60,6 @@ struct LicenseAPIClient {
     init(baseURL: URL? = LicenseAPIConfiguration.baseURL, session: URLSession = .shared) {
         self.baseURL = baseURL
         self.session = session
-    }
-
-    func appStatus() async throws -> AppServiceStatus {
-        guard let baseURL else { throw LicenseAPIError.invalidURL }
-        let endpoint = baseURL.appendingPathComponent("v1/app/status")
-        var request = URLRequest(url: endpoint)
-        request.httpMethod = "GET"
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-
-        do {
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else {
-                throw LicenseAPIError.invalidResponse
-            }
-            // Older deployed servers do not expose this route yet. Keep them usable;
-            // the remote switch becomes effective after the backend is updated.
-            if http.statusCode == 404 {
-                return AppServiceStatus(maintenanceEnabled: false, maintenanceMessage: nil)
-            }
-            guard http.statusCode == 200 else { throw LicenseAPIError.invalidResponse }
-            return try JSONDecoder().decode(AppServiceStatus.self, from: data)
-        } catch let error as LicenseAPIError {
-            throw error
-        } catch {
-            throw LicenseAPIError.network(error.localizedDescription)
-        }
     }
 
     func activate(key: String, deviceID: String) async throws -> LicenseActivationResponse {
@@ -241,8 +205,6 @@ final class LicenseSession: ObservableObject {
     @Published private(set) var isAuthorized = false
     @Published private(set) var isLoading = false
     @Published private(set) var isChecking = true
-    @Published private(set) var isMaintenanceMode = false
-    @Published private(set) var maintenanceMessage: String?
     @Published var errorMessage: String?
     @Published private(set) var licenseKeyName: String?
     @Published private(set) var licenseExpiresAt: Date?
@@ -257,37 +219,22 @@ final class LicenseSession: ObservableObject {
     private let sessionTokenAccount = "session-token"
     private let licenseKeyAccount = "license-key"
     private var sessionGeneration = 0
-    private var isRefreshing = false
 
     init(client: LicenseAPIClient = LicenseAPIClient()) {
         self.client = client
     }
 
     func refresh() async {
-        guard !isLoading, !isRefreshing else { return }
-        isRefreshing = true
-        defer { isRefreshing = false }
+        guard !isLoading else { return }
+        guard let key = LicenseSecretStore.read(account: licenseKeyAccount), !key.isEmpty else {
+            isAuthorized = false
+            isChecking = false
+            return
+        }
         let requestGeneration = sessionGeneration
         isChecking = !isAuthorized
         defer { isChecking = false }
         do {
-            let status = try await client.appStatus()
-            guard requestGeneration == sessionGeneration else { return }
-            isMaintenanceMode = status.maintenanceEnabled
-            maintenanceMessage = status.maintenanceMessage
-            if status.maintenanceEnabled {
-                isAuthorized = false
-                errorMessage = nil
-                return
-            }
-
-            guard let key = LicenseSecretStore.read(account: licenseKeyAccount), !key.isEmpty else {
-                isAuthorized = false
-                licenseKeyName = nil
-                licenseExpiresAt = nil
-                errorMessage = nil
-                return
-            }
             let response = try await client.validate(key: key, deviceID: deviceID)
             guard requestGeneration == sessionGeneration,
                   LicenseSecretStore.read(account: licenseKeyAccount) == key else { return }
@@ -314,16 +261,6 @@ final class LicenseSession: ObservableObject {
         let requestGeneration = sessionGeneration
 
         do {
-            let status = try await client.appStatus()
-            guard requestGeneration == sessionGeneration else { return }
-            isMaintenanceMode = status.maintenanceEnabled
-            maintenanceMessage = status.maintenanceMessage
-            if status.maintenanceEnabled {
-                isAuthorized = false
-                errorMessage = status.maintenanceMessage ?? "The app is temporarily under maintenance."
-                return
-            }
-
             let response = try await client.activate(key: normalizedKey, deviceID: deviceID)
             guard requestGeneration == sessionGeneration else { return }
             if let token = response.sessionToken {
@@ -333,8 +270,6 @@ final class LicenseSession: ObservableObject {
             licenseKeyName = normalizedKey
             licenseExpiresAt = response.expiresAt
             isAuthorized = true
-            isMaintenanceMode = false
-            maintenanceMessage = nil
             isChecking = false
         } catch {
             guard requestGeneration == sessionGeneration else { return }
