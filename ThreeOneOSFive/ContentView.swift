@@ -643,21 +643,25 @@ private struct FreeFirePatchView: View {
                 }
             }
             .padding(16)
-            .background(alignment: .top) {
-                if game != .capCut {
-                    GeometryReader { proxy in
-                        Image("AimSelectionWallpaper")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: proxy.size.width, height: proxy.size.width * 2560.0 / 1440.0, alignment: .top)
-                            .opacity(0.22)
-                            .accessibilityHidden(true)
-                    }
+        }
+        .background(alignment: .center) {
+            if game != .capCut {
+                GeometryReader { proxy in
+                    Image("AimSelectionWallpaper")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .clipped()
                 }
+                .opacity(0.22)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
             }
         }
         .navigationTitle(language.text(game.titleKey))
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .tabBar)
         .onAppear {
             isGameAvailable = game.canOpen()
         }
