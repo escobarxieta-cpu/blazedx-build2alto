@@ -5,6 +5,7 @@ struct LicenseGateView: View {
     @ObservedObject var access: LicenseAccessState
     @Environment(\.appLanguage) private var language
     @State private var licenseInput = ""
+    @State private var logoRotation = 0.0
 
     var body: some View {
         ZStack {
@@ -39,17 +40,34 @@ struct LicenseGateView: View {
             .padding(.horizontal, 22)
         }
         .tint(AppTheme.accent)
+        .onAppear(perform: syncLogoAnimation)
+        .onChange(of: access.isChecking) { _ in syncLogoAnimation() }
     }
 
     private var logo: some View {
-        BlazedBrandArtwork(size: 116)
-            .shadow(color: AppTheme.glow.opacity(0.3), radius: 16)
-            .accessibilityLabel(access.isChecking ? language.text("license.authenticating") : "BLAZED X")
+        ZStack {
+            Circle()
+                .stroke(AppTheme.glow.opacity(0.25), lineWidth: 2)
+                .frame(width: 148, height: 148)
+            Circle()
+                .trim(from: 0.08, to: 0.83)
+                .stroke(
+                    AngularGradient(colors: [AppTheme.glow.opacity(0.1), AppTheme.glow, .white], center: .center),
+                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
+                )
+                .frame(width: 148, height: 148)
+                .rotationEffect(.degrees(logoRotation))
+                .opacity(access.isChecking ? 1 : 0.28)
+            BlazedBrandArtwork(size: 116)
+                .shadow(color: AppTheme.glow.opacity(0.3), radius: 16)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(access.isChecking ? language.text("license.validating_key") : "BLAZED X")
     }
 
     private var checkingContent: some View {
         VStack(spacing: 10) {
-            Text(language.text("license.authenticating"))
+            Text(language.text("license.validating_key"))
                 .font(.headline.weight(.bold))
                 .foregroundStyle(.white)
             Text(language.text("license.checking_detail"))
@@ -146,5 +164,18 @@ struct LicenseGateView: View {
 
     private func submitLicense() {
         Task { await access.submitLicense(licenseInput) }
+    }
+
+    private func syncLogoAnimation() {
+        if access.isChecking {
+            logoRotation = 0
+            withAnimation(.linear(duration: 1.5).repeatForever(autoreverses: false)) {
+                logoRotation = 360
+            }
+        } else {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { logoRotation = 0 }
+        }
     }
 }

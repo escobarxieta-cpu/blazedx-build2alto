@@ -20,7 +20,7 @@ final class LicenseAccessState: ObservableObject {
                 needsLicenseEntry = true
                 return
             }
-            await authenticate(license: license, saveOnSuccess: false, cameFromSavedKey: true)
+            await authenticate(license: license, rememberLicense: false, cameFromSavedKey: true)
         } catch {
             isChecking = false
             needsLicenseEntry = true
@@ -34,7 +34,7 @@ final class LicenseAccessState: ObservableObject {
             errorMessage = "Escribe tu licencia para continuar."
             return
         }
-        await authenticate(license: license, saveOnSuccess: true, cameFromSavedKey: false)
+        await authenticate(license: license, rememberLicense: true, cameFromSavedKey: false)
     }
 
     func retrySavedLicense() async {
@@ -45,7 +45,7 @@ final class LicenseAccessState: ObservableObject {
                 needsLicenseEntry = true
                 return
             }
-            await authenticate(license: license, saveOnSuccess: false, cameFromSavedKey: true)
+            await authenticate(license: license, rememberLicense: false, cameFromSavedKey: true)
         } catch {
             isAuthenticated = false
             isChecking = false
@@ -69,7 +69,7 @@ final class LicenseAccessState: ObservableObject {
         }
     }
 
-    private func authenticate(license: String, saveOnSuccess: Bool, cameFromSavedKey: Bool) async {
+    private func authenticate(license: String, rememberLicense: Bool, cameFromSavedKey: Bool) async {
         isChecking = true
         isAuthenticated = false
         errorMessage = nil
@@ -77,8 +77,8 @@ final class LicenseAccessState: ObservableObject {
         defer { isChecking = false }
 
         do {
+            if rememberLicense { try LicenseKeychain.save(license) }
             try await KeyAuthLicenseService.authenticate(license: license)
-            if saveOnSuccess { try LicenseKeychain.save(license) }
             isAuthenticated = true
             needsLicenseEntry = false
         } catch {

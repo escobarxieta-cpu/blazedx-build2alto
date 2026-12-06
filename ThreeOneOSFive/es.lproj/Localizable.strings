@@ -193,6 +193,7 @@
 "patch.restored_message" = "Restauración completada. Se restauraron los archivos originales.";
 
 "license.authenticating" = "Autenticando licencia";
+"license.validating_key" = "Validando Key";
 "license.checking_detail" = "Verificando tu licencia con KeyAuth…";
 "license.title" = "Activar con licencia";
 "license.subtitle" = "Ingresa tu licencia KeyAuth. Se guardará de forma segura en este iPhone para validarla automáticamente al volver a abrir la app.";
