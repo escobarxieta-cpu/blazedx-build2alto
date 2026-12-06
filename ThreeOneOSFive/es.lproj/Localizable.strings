@@ -73,17 +73,19 @@
 "freefire.restore" = "Restaurar";
 "freefire.inject" = "Inyectar";
 "freefire.activate_patch" = "Activar";
+"freefire.activate_aim" = "Actívate Aim";
+"freefire.bypass" = "Bypass";
 "freefire.deactivate_patch" = "Desactivar";
 "freefire.aim_selection" = "Aim Selection";
 "freefire.location" = "Ubicación";
 "freefire.mod_skin" = "Skin mod";
-"freefire.aim_neck" = "Aim cuello · precisión";
+"freefire.aim_neck" = "Aim cuello";
 "freefire.aim_chest" = "Aim pecho · control";
 "freefire.aim_body" = "Aim cuerpo · estable";
 "freefire.aim_drag" = "Aim drag · seguimiento";
 "freefire.aim_magic" = "Aim Magic · avanzado";
 "freefire.aim_head" = "Aim cabeza · precisión";
-"freefire.aim_neck_95" = "Aim Cuello · precisión";
+"freefire.aim_neck_95" = "Aim Cuello";
 "freefire.aim_chest_95" = "Aim Pecho";
 "freefire.aim_head_95" = "Aim Head";
 "freefire.aim_drag_95" = "Aim Drag";
@@ -188,6 +190,10 @@
 "settings.license_inactive" = "Inactiva";
 "settings.license_verify" = "Volver a verificar";
 "settings.license_change" = "Cambiar licencia";
+"settings.license_days_remaining" = "Días restantes";
+"settings.license_days_unknown" = "No disponible";
+"settings.license_request_again" = "Volver a pedir la key";
+"settings.license_collapse" = "Cerrar sección";
 
 "patch.applied_message" = "Inyección completada. Se guardaron copias de los archivos originales.";
 "patch.restored_message" = "Restauración completada. Se restauraron los archivos originales.";

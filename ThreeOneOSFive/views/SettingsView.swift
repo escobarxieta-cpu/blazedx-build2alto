@@ -21,6 +21,9 @@ struct SettingsView: View {
     @State private var isPairingDeleteConfirmationPresented = false
     @State private var pairingImportErrorKey: String?
     @State private var pairingAlertTitleKey = "settings.pairing_import_error_title"
+    @State private var isLicenseSectionExpanded = false
+    @State private var isLanguageSectionExpanded = false
+    @State private var isPairingSectionExpanded = false
 
     private var settingsOptionBackground: some View {
         RoundedRectangle(cornerRadius: 13, style: .continuous)
@@ -52,40 +55,61 @@ struct SettingsView: View {
                     }
                     .listRowBackground(settingsOptionBackground)
 
-                Section(language.text("settings.language")) {
-                    Picker(language.text("settings.language"), selection: $languageCode) {
-                        ForEach(AppLanguage.allCases) { option in
-                            Text(option.displayName).tag(option.rawValue)
+                Section {
+                    DisclosureGroup(isExpanded: $isLanguageSectionExpanded) {
+                        Picker(language.text("settings.language"), selection: $languageCode) {
+                            ForEach(AppLanguage.allCases) { option in
+                                Text(option.displayName).tag(option.rawValue)
+                            }
                         }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    } label: {
+                        Label(language.text("settings.language"), systemImage: "globe")
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
                 }
                 .listRowBackground(settingsOptionBackground)
 
-                Section(language.text("settings.license_section")) {
-                    HStack {
-                        Label(language.text("settings.license_status"), systemImage: "key.fill")
-                        Spacer()
-                        Text(language.text(
-                            licenseAccess.isChecking
-                                ? "settings.license_checking"
-                                : licenseAccess.isAuthenticated
-                                    ? "settings.license_active"
-                                    : "settings.license_inactive"
-                        ))
-                        .foregroundStyle(licenseAccess.isAuthenticated ? Color.green : Color.secondary)
-                    }
-                    if licenseAccess.isAuthenticated {
+                Section {
+                    DisclosureGroup(isExpanded: $isLicenseSectionExpanded) {
+                        HStack {
+                            Label(language.text("settings.license_status"), systemImage: "key.fill")
+                            Spacer()
+                            Text(language.text(
+                                licenseAccess.isChecking
+                                    ? "settings.license_checking"
+                                    : licenseAccess.isAuthenticated
+                                        ? "settings.license_active"
+                                        : "settings.license_inactive"
+                            ))
+                            .foregroundStyle(licenseAccess.isAuthenticated ? Color.green : Color.secondary)
+                        }
+                        if licenseAccess.isAuthenticated {
+                            HStack {
+                                Label(language.text("settings.license_days_remaining"), systemImage: "calendar")
+                                Spacer()
+                                Text(licenseAccess.remainingLicenseDays.map { String($0) } ?? language.text("settings.license_days_unknown"))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Button {
+                                Task { await licenseAccess.retrySavedLicense() }
+                            } label: {
+                                Label(language.text("settings.license_verify"), systemImage: "arrow.clockwise")
+                            }
+                            .disabled(licenseAccess.isChecking)
+                            Button(role: .destructive, action: licenseAccess.useAnotherLicense) {
+                                Label(language.text("settings.license_request_again"), systemImage: "key.horizontal.fill")
+                            }
+                        }
                         Button {
-                            Task { await licenseAccess.retrySavedLicense() }
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                isLicenseSectionExpanded = false
+                            }
                         } label: {
-                            Label(language.text("settings.license_verify"), systemImage: "arrow.clockwise")
+                            Label(language.text("settings.license_collapse"), systemImage: "chevron.up")
                         }
-                        .disabled(licenseAccess.isChecking)
-                        Button(role: .destructive, action: licenseAccess.useAnotherLicense) {
-                            Label(language.text("settings.license_change"), systemImage: "key.horizontal.fill")
-                        }
+                    } label: {
+                        Label(language.text("settings.license_section"), systemImage: "key.fill")
                     }
                 }
                 .listRowBackground(settingsOptionBackground)
@@ -97,102 +121,106 @@ struct SettingsView: View {
                 .listRowBackground(settingsOptionBackground)
 
                 if pairingSettingsVisible {
-                    Section(language.text("settings.pairing_section")) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            PairingStatusBadge(
-                                title: language.text("settings.tunnel"),
-                                status: language.text(tunnelStatusKey),
-                                systemImage: tunnelStatusSymbol,
-                                tint: tunnelStatusTint
-                            )
-                            PairingStatusBadge(
-                                title: language.text("settings.pairing"),
-                                status: language.text(isPairingReady ? "settings.pairing_ready" : "settings.pairing_missing"),
-                                systemImage: isPairingReady ? "checkmark.circle.fill" : "exclamationmark.circle",
-                                tint: isPairingReady ? .green : .secondary
-                            )
-                            if AppInfo.versionTuple.major >= 27 {
+                    Section {
+                        DisclosureGroup(isExpanded: $isPairingSectionExpanded) {
+                            VStack(alignment: .leading, spacing: 8) {
                                 PairingStatusBadge(
-                                    title: language.text("settings.direct_pairing"),
-                                    status: language.text("settings.pairing_supported"),
-                                    systemImage: "checkmark.seal.fill",
-                                    tint: .green
+                                    title: language.text("settings.tunnel"),
+                                    status: language.text(tunnelStatusKey),
+                                    systemImage: tunnelStatusSymbol,
+                                    tint: tunnelStatusTint
                                 )
-                            }
-                        }
-                        Text(language.text("settings.pairing_direct_note"))
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.accent)
-                        if DevicePatchService.requiresPairingTunnel,
-                           AppInfo.versionTuple.major < 27 {
-                            Button(action: openLocalDevVPN) {
-                                Label(language.text("settings.open_localdevvpn"), systemImage: "network")
-                            }
-                            .buttonStyle(BlazeButtonStyle())
-                        }
-                        if AppInfo.versionTuple.major >= 27 {
-                            Button {
-                                if pairingController.isRunning {
-                                    pairingController.cancel()
-                                } else if isTunnelConnected == true {
-                                    pairingController.start(
-                                        pinNotificationTitle: language.text("settings.pairing_pin_notification_title"),
-                                        pinNotificationBodyFormat: language.text("settings.pairing_pin_notification_body")
+                                PairingStatusBadge(
+                                    title: language.text("settings.pairing"),
+                                    status: language.text(isPairingReady ? "settings.pairing_ready" : "settings.pairing_missing"),
+                                    systemImage: isPairingReady ? "checkmark.circle.fill" : "exclamationmark.circle",
+                                    tint: isPairingReady ? .green : .secondary
+                                )
+                                if AppInfo.versionTuple.major >= 27 {
+                                    PairingStatusBadge(
+                                        title: language.text("settings.direct_pairing"),
+                                        status: language.text("settings.pairing_supported"),
+                                        systemImage: "checkmark.seal.fill",
+                                        tint: .green
                                     )
-                                } else {
-                                    openLocalDevVPN()
                                 }
+                            }
+                            Text(language.text("settings.pairing_direct_note"))
+                                .font(.footnote)
+                                .foregroundStyle(AppTheme.accent)
+                            if DevicePatchService.requiresPairingTunnel,
+                               AppInfo.versionTuple.major < 27 {
+                                Button(action: openLocalDevVPN) {
+                                    Label(language.text("settings.open_localdevvpn"), systemImage: "network")
+                                }
+                                .buttonStyle(BlazeButtonStyle())
+                            }
+                            if AppInfo.versionTuple.major >= 27 {
+                                Button {
+                                    if pairingController.isRunning {
+                                        pairingController.cancel()
+                                    } else if isTunnelConnected == true {
+                                        pairingController.start(
+                                            pinNotificationTitle: language.text("settings.pairing_pin_notification_title"),
+                                            pinNotificationBodyFormat: language.text("settings.pairing_pin_notification_body")
+                                        )
+                                    } else {
+                                        openLocalDevVPN()
+                                    }
+                                } label: {
+                                    Label(
+                                        pairingController.isRunning
+                                            ? language.text("settings.stop_pairing")
+                                            : isTunnelConnected == true
+                                                ? language.text("settings.pair_on_this_iphone")
+                                                : language.text("settings.open_localdevvpn"),
+                                        systemImage: pairingController.isRunning
+                                            ? "stop.circle"
+                                            : isTunnelConnected == true ? "iphone.gen3" : "network"
+                                    )
+                                }
+                                .buttonStyle(BlazeButtonStyle())
+                                if let pin = pairingController.pin {
+                                    Text(language.text("settings.pairing_pin", pin))
+                                        .font(.footnote.monospaced())
+                                        .foregroundStyle(AppTheme.accent)
+                                }
+                                if pairingController.isRunning {
+                                    Text(pairingController.status)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                if let error = pairingController.errorMessage {
+                                    Text(error)
+                                        .font(.caption)
+                                        .foregroundStyle(.red)
+                                }
+                            }
+                            Button {
+                                isPairingImporterPresented = true
                             } label: {
-                                Label(
-                                    pairingController.isRunning
-                                        ? language.text("settings.stop_pairing")
-                                        : isTunnelConnected == true
-                                            ? language.text("settings.pair_on_this_iphone")
-                                            : language.text("settings.open_localdevvpn"),
-                                    systemImage: pairingController.isRunning
-                                        ? "stop.circle"
-                                        : isTunnelConnected == true ? "iphone.gen3" : "network"
-                                )
+                                if isPairingImporting {
+                                    HStack(spacing: 8) {
+                                        ProgressView().controlSize(.small)
+                                        Text(language.text("settings.pairing_importing"))
+                                    }
+                                } else {
+                                    Label(language.text("settings.import_pairing"), systemImage: "square.and.arrow.down")
+                                }
                             }
                             .buttonStyle(BlazeButtonStyle())
-                            if let pin = pairingController.pin {
-                                Text(language.text("settings.pairing_pin", pin))
-                                    .font(.footnote.monospaced())
-                                    .foregroundStyle(AppTheme.accent)
-                            }
-                            if pairingController.isRunning {
-                                Text(pairingController.status)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            if let error = pairingController.errorMessage {
-                                Text(error)
-                                    .font(.caption)
-                                    .foregroundStyle(.red)
-                            }
-                        }
-                        Button {
-                            isPairingImporterPresented = true
-                        } label: {
-                            if isPairingImporting {
-                                HStack(spacing: 8) {
-                                    ProgressView().controlSize(.small)
-                                    Text(language.text("settings.pairing_importing"))
+                            .disabled(isPairingImporting)
+                            if isPairingReady {
+                                Button(role: .destructive) {
+                                    isPairingDeleteConfirmationPresented = true
+                                } label: {
+                                    Label(language.text("settings.delete_pairing"), systemImage: "trash")
                                 }
-                            } else {
-                                Label(language.text("settings.import_pairing"), systemImage: "square.and.arrow.down")
+                                .buttonStyle(.borderedProminent)
+                                .tint(.red)
                             }
-                        }
-                        .buttonStyle(BlazeButtonStyle())
-                        .disabled(isPairingImporting)
-                        if isPairingReady {
-                            Button(role: .destructive) {
-                                isPairingDeleteConfirmationPresented = true
-                            } label: {
-                                Label(language.text("settings.delete_pairing"), systemImage: "trash")
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.red)
+                        } label: {
+                            Label(language.text("settings.pairing_section"), systemImage: "link")
                         }
                     }
                     .listRowBackground(settingsOptionBackground)
@@ -375,7 +403,7 @@ private struct PairingStatusBadge: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.accent)
                 Text(status)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(tint == .secondary ? Color.primary : tint)

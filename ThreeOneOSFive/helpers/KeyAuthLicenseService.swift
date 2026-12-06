@@ -13,6 +13,32 @@ struct KeyAuthLicenseService {
         let success: Bool
         let message: String?
         let sessionid: String?
+        let info: LicenseInfo?
+    }
+
+    private struct LicenseInfo: Decodable {
+        let subscriptions: [Subscription]?
+    }
+
+    private struct Subscription: Decodable {
+        let expiry: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case expiry
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            if let value = try? container.decode(String.self, forKey: .expiry) {
+                expiry = value
+            } else if let value = try? container.decode(Int64.self, forKey: .expiry) {
+                expiry = String(value)
+            } else if let value = try? container.decode(Double.self, forKey: .expiry) {
+                expiry = String(value)
+            } else {
+                expiry = nil
+            }
+        }
     }
 
     enum Failure: LocalizedError {
@@ -44,7 +70,7 @@ struct KeyAuthLicenseService {
         }
     }
 
-    static func authenticate(license: String) async throws {
+    static func authenticate(license: String) async throws -> Date? {
         guard let hwid = UIDevice.current.identifierForVendor?.uuidString, !hwid.isEmpty else {
             throw Failure.deviceIdentifierUnavailable
         }
@@ -72,6 +98,14 @@ struct KeyAuthLicenseService {
         guard licenseResponse.success else {
             throw Failure.rejected(licenseResponse.message ?? "KeyAuth no aceptó esta licencia.")
         }
+
+        let expirationDates = (licenseResponse.info?.subscriptions ?? []).compactMap { subscription -> Date? in
+            guard let rawExpiry = subscription.expiry,
+                  let seconds = Double(rawExpiry), seconds > 0 else { return nil }
+            let timestamp = seconds > 10_000_000_000 ? seconds / 1_000 : seconds
+            return Date(timeIntervalSince1970: timestamp)
+        }
+        return expirationDates.max()
     }
 
     private static func request<T: Decodable>(_ queryItems: [URLQueryItem]) async throws -> T {

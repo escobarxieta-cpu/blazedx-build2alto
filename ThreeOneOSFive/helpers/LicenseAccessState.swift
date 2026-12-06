@@ -8,6 +8,13 @@ final class LicenseAccessState: ObservableObject {
     @Published private(set) var isChecking = true
     @Published private(set) var needsLicenseEntry = false
     @Published private(set) var errorMessage: String?
+    @Published private(set) var licenseExpiresAt: Date?
+
+    var remainingLicenseDays: Int? {
+        guard let licenseExpiresAt else { return nil }
+        let secondsRemaining = max(0, licenseExpiresAt.timeIntervalSinceNow)
+        return Int((secondsRemaining + 86_399) / 86_400)
+    }
 
     private var didBootstrap = false
 
@@ -62,6 +69,7 @@ final class LicenseAccessState: ObservableObject {
         do {
             try LicenseKeychain.delete()
             isAuthenticated = false
+            licenseExpiresAt = nil
             needsLicenseEntry = true
             errorMessage = nil
         } catch {
@@ -72,13 +80,14 @@ final class LicenseAccessState: ObservableObject {
     private func authenticate(license: String, rememberLicense: Bool, cameFromSavedKey: Bool) async {
         isChecking = true
         isAuthenticated = false
+        licenseExpiresAt = nil
         errorMessage = nil
         needsLicenseEntry = !cameFromSavedKey
         defer { isChecking = false }
 
         do {
             if rememberLicense { try LicenseKeychain.save(license) }
-            try await KeyAuthLicenseService.authenticate(license: license)
+            licenseExpiresAt = try await KeyAuthLicenseService.authenticate(license: license)
             isAuthenticated = true
             needsLicenseEntry = false
         } catch {
