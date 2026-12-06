@@ -65,7 +65,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="ipa-95-aim-${GITHUB_RUN_NUMBER}"
+          TAG_NUMBER="$GITHUB_RUN_NUMBER"
+          TAG="ipa-95-aim-${TAG_NUMBER}"
+          while gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; do
+            TAG_NUMBER=$((TAG_NUMBER + 1))
+            TAG="ipa-95-aim-${TAG_NUMBER}"
+          done
           gh release create "$TAG" SupportPatch-unsigned.ipa \
             --repo "$GITHUB_REPOSITORY" \
             --title "SupportPatch 95 aim $TAG" \
