@@ -1,18 +1,16 @@
 import SwiftUI
+import UIKit
 
 struct LicenseGateView: View {
     @ObservedObject var access: LicenseAccessState
     @Environment(\.appLanguage) private var language
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var licenseInput = ""
-    @State private var logoRotation = 0.0
 
     var body: some View {
         ZStack {
             BlazedInterfaceBackground()
             VStack(spacing: 24) {
                 Spacer(minLength: 12)
-                AnimatedBrandTitle(title: "BLAZED X", subtitle: "INYECTOR PREMIUM", alignment: .center)
                 VStack(spacing: 20) {
                     logo
                     if access.isChecking {
@@ -41,32 +39,12 @@ struct LicenseGateView: View {
             .padding(.horizontal, 22)
         }
         .tint(AppTheme.accent)
-        .onAppear(perform: syncLogoAnimation)
-        .onChange(of: access.isChecking) { _ in syncLogoAnimation() }
-        .animation(.easeInOut(duration: 0.25), value: access.isChecking)
     }
 
     private var logo: some View {
-        ZStack {
-            Circle()
-                .stroke(AppTheme.glow.opacity(0.25), lineWidth: 2)
-                .frame(width: 148, height: 148)
-            Circle()
-                .trim(from: 0.08, to: 0.83)
-                .stroke(
-                    AngularGradient(colors: [AppTheme.glow.opacity(0.1), AppTheme.glow, .white], center: .center),
-                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round)
-                )
-                .frame(width: 148, height: 148)
-                .rotationEffect(.degrees(logoRotation))
-                .opacity(access.isChecking ? 1 : 0.28)
-            BlazedBrandArtwork(size: 116)
-                .scaleEffect(access.isChecking && !reduceMotion ? 1.035 : 1)
-                .shadow(color: AppTheme.glow.opacity(access.isChecking ? 0.48 : 0.2), radius: 16)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: access.isChecking)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(access.isChecking ? language.text("license.authenticating") : "BLAZED X")
+        BlazedBrandArtwork(size: 116)
+            .shadow(color: AppTheme.glow.opacity(0.3), radius: 16)
+            .accessibilityLabel(access.isChecking ? language.text("license.authenticating") : "BLAZED X")
     }
 
     private var checkingContent: some View {
@@ -92,17 +70,28 @@ struct LicenseGateView: View {
                 .foregroundStyle(.white.opacity(0.7))
                 .multilineTextAlignment(.center)
 
-            SecureField(language.text("license.placeholder"), text: $licenseInput)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .textContentType(.password)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 13)
-                .background(Color.black.opacity(0.38), in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(AppTheme.glow.opacity(0.5), lineWidth: 1))
-                .foregroundStyle(.white)
-                .submitLabel(.go)
-                .onSubmit(submitLicense)
+            HStack(spacing: 8) {
+                SecureField(language.text("license.placeholder"), text: $licenseInput)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .textContentType(.password)
+                    .foregroundStyle(.white)
+                    .submitLabel(.go)
+                    .onSubmit(submitLicense)
+
+                Button(action: pasteLicense) {
+                    Text(language.text("license.paste"))
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AppTheme.glow)
+                        .fixedSize()
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(language.text("license.paste"))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
+            .background(Color.black.opacity(0.38), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(AppTheme.glow.opacity(0.5), lineWidth: 1))
 
             if let message = access.errorMessage {
                 errorLabel(message)
@@ -136,7 +125,7 @@ struct LicenseGateView: View {
             Button(language.text("license.change"), action: access.useAnotherLicense)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(AppTheme.glow)
-                .buttonStyle(BlazePulseButtonStyle())
+                .buttonStyle(.plain)
         }
     }
 
@@ -149,21 +138,14 @@ struct LicenseGateView: View {
             .accessibilityAddTraits(.isStaticText)
     }
 
-    private func submitLicense() {
-        Task { await access.submitLicense(licenseInput) }
+    private func pasteLicense() {
+        guard let clipboard = UIPasteboard.general.string else { return }
+        let pasted = clipboard.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !pasted.isEmpty else { return }
+        licenseInput = pasted
     }
 
-    private func syncLogoAnimation() {
-        guard !reduceMotion else { return }
-        if access.isChecking {
-            logoRotation = 0
-            withAnimation(.linear(duration: 1.8).repeatForever(autoreverses: false)) {
-                logoRotation = 360
-            }
-        } else {
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { logoRotation = 0 }
-        }
+    private func submitLicense() {
+        Task { await access.submitLicense(licenseInput) }
     }
 }

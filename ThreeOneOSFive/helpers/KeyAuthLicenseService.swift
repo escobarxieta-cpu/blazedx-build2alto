@@ -5,6 +5,7 @@ struct KeyAuthLicenseService {
     private static let endpoint = URL(string: "https://keyauth.win/api/1.3/")!
     private static let applicationName = "Escobarxieta's Application"
     private static let ownerID = "OTVqN4DP7i"
+    private static let keyAuthApplicationVersion = "1.0"
     private static let publicKeyHex = "5586b4bc69c7a4b487e4563a4cd96afd39140f919bd31cea7d1c6a1e8439422b"
 
     private struct Response: Decodable {
@@ -40,12 +41,11 @@ struct KeyAuthLicenseService {
     }
 
     static func authenticate(license: String) async throws {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.1"
         let initResponse: Response = try await request([
             URLQueryItem(name: "type", value: "init"),
             URLQueryItem(name: "name", value: applicationName),
             URLQueryItem(name: "ownerid", value: ownerID),
-            URLQueryItem(name: "ver", value: version)
+            URLQueryItem(name: "ver", value: keyAuthApplicationVersion)
         ])
 
         guard initResponse.success, let sessionID = initResponse.sessionid, !sessionID.isEmpty else {

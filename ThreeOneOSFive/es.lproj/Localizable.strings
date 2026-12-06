@@ -191,6 +191,7 @@
 "license.subtitle" = "Ingresa tu licencia KeyAuth. Se guardará de forma segura en este iPhone para validarla automáticamente al volver a abrir la app.";
 "license.placeholder" = "Licencia KeyAuth";
 "license.continue" = "Validar licencia";
+"license.paste" = "Pegar key";
 "license.verify_failed" = "No se pudo autenticar la licencia";
 "license.retry" = "Volver a intentar";
 "license.change" = "Usar otra licencia";

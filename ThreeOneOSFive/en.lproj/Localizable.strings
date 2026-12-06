@@ -610,6 +610,7 @@
 "license.subtitle" = "Enter your KeyAuth license. It will be stored securely on this iPhone and checked automatically when you reopen the app.";
 "license.placeholder" = "KeyAuth license";
 "license.continue" = "Verify License";
+"license.paste" = "Paste key";
 "license.verify_failed" = "Could not authenticate license";
 "license.retry" = "Try Again";
 "license.change" = "Use Another License";
