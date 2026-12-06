@@ -642,6 +642,7 @@ private struct FreeFirePatchView: View {
                     .disabled(!isGameAvailable)
                 }
             }
+            .padding(16)
             .background(alignment: .top) {
                 if game != .capCut {
                     GeometryReader { proxy in
@@ -654,7 +655,6 @@ private struct FreeFirePatchView: View {
                     }
                 }
             }
-            .padding(16)
         }
         .navigationTitle(language.text(game.titleKey))
         .navigationBarTitleDisplayMode(.inline)

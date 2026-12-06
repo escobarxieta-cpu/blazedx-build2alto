@@ -60,11 +60,6 @@ final class LicenseAccessState: ObservableObject {
         }
     }
 
-    func reauthenticateOnResume() async {
-        guard didBootstrap, !isChecking else { return }
-        await retrySavedLicense()
-    }
-
     func useAnotherLicense() {
         do {
             try LicenseKeychain.delete()

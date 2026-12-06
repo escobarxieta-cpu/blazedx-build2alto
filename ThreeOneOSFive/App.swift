@@ -114,8 +114,6 @@ struct ThreeOneOSFiveApp: App {
             .onChange(of: scenePhase) { phase in
                 guard phase == .active else { return }
                 appState.evaluateRuntimeSecurity()
-                guard !showOnboarding else { return }
-                Task { await licenseAccess.reauthenticateOnResume() }
             }
             .onChange(of: licenseAccess.isAuthenticated) { authenticated in
                 guard authenticated, !showOnboarding else { return }
