@@ -267,6 +267,13 @@
 "method.simulator_preview" = "Simulator preview";
 
 "settings.title" = "BLAZED X INYECTOR";
+"settings.license_section" = "KeyAuth License";
+"settings.license_status" = "Key status";
+"settings.license_checking" = "Verifying…";
+"settings.license_active" = "Active";
+"settings.license_inactive" = "Inactive";
+"settings.license_verify" = "Verify Again";
+"settings.license_change" = "Change License";
 "settings.pairing_section" = "Pairing & Tunnel";
 "settings.tunnel" = "Tunnel connection";
 "settings.tunnel_checking" = "Checking…";

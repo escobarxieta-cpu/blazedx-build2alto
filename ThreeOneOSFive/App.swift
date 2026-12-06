@@ -46,11 +46,21 @@ struct ThreeOneOSFiveApp: App {
         }
     }
 
+    private func activateAuthenticatedApp() {
+        appState.detectSupport()
+        checkForUpdate()
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
                 if appState.securityBlocked {
                     SecurityBlockView(reason: appState.securityMessage)
+                } else if !licenseAccess.isAuthenticated {
+                    LicenseGateView(access: licenseAccess)
+                        .environment(\.appLanguage, language)
+                        .environment(\.locale, language.locale)
+                        .transition(.opacity)
                 } else if showOnboarding {
                     OnboardingView {
                         OnboardingStore.markCompleted()
@@ -63,20 +73,14 @@ struct ThreeOneOSFiveApp: App {
                     .environment(\.locale, language.locale)
                     .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 } else {
-                    if licenseAccess.isAuthenticated {
-                        ContentView()
-                            .environmentObject(appState)
-                            .environmentObject(patchDraftCoordinator)
-                            .environmentObject(fileOperationCoordinator)
-                            .environment(\.appLanguage, language)
-                            .environment(\.locale, language.locale)
-                            .transition(.opacity)
-                    } else {
-                        LicenseGateView(access: licenseAccess)
-                            .environment(\.appLanguage, language)
-                            .environment(\.locale, language.locale)
-                            .transition(.opacity)
-                    }
+                    ContentView()
+                        .environmentObject(appState)
+                        .environmentObject(patchDraftCoordinator)
+                        .environmentObject(fileOperationCoordinator)
+                        .environmentObject(licenseAccess)
+                        .environment(\.appLanguage, language)
+                        .environment(\.locale, language.locale)
+                        .transition(.opacity)
                 }
             }
             .animation(.easeInOut(duration: 0.28), value: licenseAccess.isAuthenticated)
@@ -100,14 +104,12 @@ struct ThreeOneOSFiveApp: App {
                 )
             }
             .onOpenURL { url in
-                guard licenseAccess.isAuthenticated else { return }
+                guard licenseAccess.isAuthenticated, !showOnboarding else { return }
                 patchDraftCoordinator.presentImport(url)
             }
             .onAppear {
                 appState.evaluateRuntimeSecurity()
-                if !showOnboarding {
-                    Task { await licenseAccess.bootstrap() }
-                }
+                Task { await licenseAccess.bootstrap() }
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active else { return }
@@ -116,9 +118,12 @@ struct ThreeOneOSFiveApp: App {
                 Task { await licenseAccess.reauthenticateOnResume() }
             }
             .onChange(of: licenseAccess.isAuthenticated) { authenticated in
-                guard authenticated else { return }
-                appState.detectSupport()
-                checkForUpdate()
+                guard authenticated, !showOnboarding else { return }
+                activateAuthenticatedApp()
+            }
+            .onChange(of: showOnboarding) { isShowing in
+                guard !isShowing, licenseAccess.isAuthenticated else { return }
+                activateAuthenticatedApp()
             }
             .task {
                 while !Task.isCancelled {

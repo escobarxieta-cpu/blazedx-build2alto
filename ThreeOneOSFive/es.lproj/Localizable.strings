@@ -181,6 +181,13 @@
 "cleaner.confirm_action" = "Limpiar ahora";
 
 "settings.title" = "BLAZED X INYECTOR";
+"settings.license_section" = "Licencia KeyAuth";
+"settings.license_status" = "Estado de la key";
+"settings.license_checking" = "Verificando…";
+"settings.license_active" = "Activa";
+"settings.license_inactive" = "Inactiva";
+"settings.license_verify" = "Volver a verificar";
+"settings.license_change" = "Cambiar licencia";
 
 "patch.applied_message" = "Inyección completada. Se guardaron copias de los archivos originales.";
 "patch.restored_message" = "Restauración completada. Se restauraron los archivos originales.";

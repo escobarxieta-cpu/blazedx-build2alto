@@ -80,13 +80,12 @@ struct LicenseGateView: View {
                     .onSubmit(submitLicense)
 
                 Button(action: pasteLicense) {
-                    Text(language.text("license.paste"))
-                        .font(.caption.weight(.bold))
+                    Image(systemName: "book.fill")
+                        .font(.title3.weight(.semibold))
                         .foregroundStyle(AppTheme.glow)
-                        .fixedSize()
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(language.text("license.paste"))
+                .accessibilityLabel(language.text("license.paste"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 13)

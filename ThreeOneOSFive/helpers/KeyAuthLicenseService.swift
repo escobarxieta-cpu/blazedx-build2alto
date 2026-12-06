@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import UIKit
 
 struct KeyAuthLicenseService {
     private static let endpoint = URL(string: "https://keyauth.win/api/1.3/")!
@@ -16,6 +17,7 @@ struct KeyAuthLicenseService {
 
     enum Failure: LocalizedError {
         case invalidConfiguration
+        case deviceIdentifierUnavailable
         case unsignedResponse
         case invalidSignature
         case expiredResponse
@@ -26,6 +28,8 @@ struct KeyAuthLicenseService {
             switch self {
             case .invalidConfiguration:
                 return "No se pudo preparar la conexión segura con KeyAuth."
+            case .deviceIdentifierUnavailable:
+                return "No se pudo obtener el identificador de este iPhone para validar el HWID."
             case .unsignedResponse:
                 return "KeyAuth devolvió una respuesta sin firma verificable."
             case .invalidSignature:
@@ -41,6 +45,10 @@ struct KeyAuthLicenseService {
     }
 
     static func authenticate(license: String) async throws {
+        guard let hwid = UIDevice.current.identifierForVendor?.uuidString, !hwid.isEmpty else {
+            throw Failure.deviceIdentifierUnavailable
+        }
+
         let initResponse: Response = try await request([
             URLQueryItem(name: "type", value: "init"),
             URLQueryItem(name: "name", value: applicationName),
@@ -57,7 +65,8 @@ struct KeyAuthLicenseService {
             URLQueryItem(name: "key", value: license),
             URLQueryItem(name: "sessionid", value: sessionID),
             URLQueryItem(name: "name", value: applicationName),
-            URLQueryItem(name: "ownerid", value: ownerID)
+            URLQueryItem(name: "ownerid", value: ownerID),
+            URLQueryItem(name: "hwid", value: hwid)
         ])
 
         guard licenseResponse.success else {

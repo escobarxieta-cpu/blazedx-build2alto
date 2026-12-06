@@ -11,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var licenseAccess: LicenseAccessState
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @StateObject private var pairingController = PairingController()
     @State private var isPairingReady = false
@@ -59,6 +60,33 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                }
+                .listRowBackground(settingsOptionBackground)
+
+                Section(language.text("settings.license_section")) {
+                    HStack {
+                        Label(language.text("settings.license_status"), systemImage: "key.fill")
+                        Spacer()
+                        Text(language.text(
+                            licenseAccess.isChecking
+                                ? "settings.license_checking"
+                                : licenseAccess.isAuthenticated
+                                    ? "settings.license_active"
+                                    : "settings.license_inactive"
+                        ))
+                        .foregroundStyle(licenseAccess.isAuthenticated ? Color.green : Color.secondary)
+                    }
+                    if licenseAccess.isAuthenticated {
+                        Button {
+                            Task { await licenseAccess.retrySavedLicense() }
+                        } label: {
+                            Label(language.text("settings.license_verify"), systemImage: "arrow.clockwise")
+                        }
+                        .disabled(licenseAccess.isChecking)
+                        Button(role: .destructive, action: licenseAccess.useAnotherLicense) {
+                            Label(language.text("settings.license_change"), systemImage: "key.horizontal.fill")
+                        }
+                    }
                 }
                 .listRowBackground(settingsOptionBackground)
 
