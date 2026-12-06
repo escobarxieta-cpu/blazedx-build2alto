@@ -184,3 +184,13 @@
 
 "patch.applied_message" = "Inyección completada. Se guardaron copias de los archivos originales.";
 "patch.restored_message" = "Restauración completada. Se restauraron los archivos originales.";
+
+"license.authenticating" = "Autenticando licencia";
+"license.checking_detail" = "Verificando tu licencia con KeyAuth…";
+"license.title" = "Activar con licencia";
+"license.subtitle" = "Ingresa tu licencia KeyAuth. Se guardará de forma segura en este iPhone para validarla automáticamente al volver a abrir la app.";
+"license.placeholder" = "Licencia KeyAuth";
+"license.continue" = "Validar licencia";
+"license.verify_failed" = "No se pudo autenticar la licencia";
+"license.retry" = "Volver a intentar";
+"license.change" = "Usar otra licencia";

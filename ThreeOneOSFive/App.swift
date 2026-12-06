@@ -18,6 +18,7 @@ struct ThreeOneOSFiveApp: App {
     @StateObject private var appState = AppState()
     @StateObject private var patchDraftCoordinator = PatchDraftCoordinator()
     @StateObject private var fileOperationCoordinator = FileOperationCoordinator()
+    @StateObject private var licenseAccess = LicenseAccessState()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @State private var showOnboarding = OnboardingStore.shouldShow()
     @State private var showAttribution = false
@@ -50,35 +51,39 @@ struct ThreeOneOSFiveApp: App {
             Group {
                 if appState.securityBlocked {
                     SecurityBlockView(reason: appState.securityMessage)
+                } else if showOnboarding {
+                    OnboardingView {
+                        OnboardingStore.markCompleted()
+                        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                            showOnboarding = false
+                        }
+                        Task { await licenseAccess.bootstrap() }
+                    }
+                    .environment(\.appLanguage, language)
+                    .environment(\.locale, language.locale)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 } else {
-                    ZStack {
+                    if licenseAccess.isAuthenticated {
                         ContentView()
                             .environmentObject(appState)
                             .environmentObject(patchDraftCoordinator)
                             .environmentObject(fileOperationCoordinator)
                             .environment(\.appLanguage, language)
                             .environment(\.locale, language.locale)
-                            .opacity(showOnboarding ? 0 : 1)
-                            .allowsHitTesting(!showOnboarding)
-
-                        if showOnboarding {
-                            OnboardingView {
-                                OnboardingStore.markCompleted()
-                                withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
-                                    showOnboarding = false
-                                }
-                                appState.detectSupport()
-                                checkForUpdate()
-                            }
+                            .transition(.opacity)
+                    } else {
+                        LicenseGateView(access: licenseAccess)
                             .environment(\.appLanguage, language)
                             .environment(\.locale, language.locale)
-                            .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                            .zIndex(1)
-                        }
+                            .transition(.opacity)
                     }
                 }
             }
-            .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
+            .animation(.easeInOut(duration: 0.28), value: licenseAccess.isAuthenticated)
+            .displayIdentityAttribution(
+                isPresented: $showAttribution,
+                enabled: !showOnboarding && licenseAccess.isAuthenticated
+            )
             .sheet(isPresented: $showAttribution) {
                 DisplayAttributionSheet()
             }
@@ -95,20 +100,25 @@ struct ThreeOneOSFiveApp: App {
                 )
             }
             .onOpenURL { url in
+                guard licenseAccess.isAuthenticated else { return }
                 patchDraftCoordinator.presentImport(url)
             }
             .onAppear {
                 appState.evaluateRuntimeSecurity()
                 if !showOnboarding {
-                    appState.detectSupport()
-                    checkForUpdate()
+                    Task { await licenseAccess.bootstrap() }
                 }
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active else { return }
                 appState.evaluateRuntimeSecurity()
                 guard !showOnboarding else { return }
+                Task { await licenseAccess.reauthenticateOnResume() }
+            }
+            .onChange(of: licenseAccess.isAuthenticated) { authenticated in
+                guard authenticated else { return }
                 appState.detectSupport()
+                checkForUpdate()
             }
             .task {
                 while !Task.isCancelled {
