@@ -17,7 +17,8 @@ permissions:
 jobs:
   build-ipa:
     name: Build unsigned IPA
-    runs-on: macos-latest
+    # Avoid intermittent macos-latest ARM64 hosted-runner acquisition failures.
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - name: Check out source
