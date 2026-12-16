@@ -1,0 +1,22 @@
+name: Runner allocation probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-probe:
+    name: Probe Ubuntu hosted runner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report runner
+        run: printf 'runner=%s\n' "$ImageOS"
+
+  macos-probe:
+    name: Probe macOS 15 hosted runner
+    runs-on: macos-15
+    steps:
+      - name: Report runner
+        run: sw_vers
