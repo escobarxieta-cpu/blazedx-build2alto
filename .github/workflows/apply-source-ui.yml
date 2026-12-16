@@ -53,8 +53,6 @@ jobs:
           plist_path = Path("ThreeOneOSFive/Info.plist")
           with open(plist_path, "rb") as f:
               info = plistlib.load(f)
-          info["CFBundleDisplayName"] = "\U0001d404\U0001d61f\U0001d413\U0001d404\U0001d41f\U0001d420\U0001d400\U0001d40b \U0001d401\U0001d40b\U0001d419\U0001d416"
-          info["CFBundleName"] = info["CFBundleDisplayName"]
           queries = info.setdefault("LSApplicationQueriesSchemes", [])
           if "localdevvpn" not in queries:
               queries.append("localdevvpn")
