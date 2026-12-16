@@ -8,48 +8,117 @@ import UIKit
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var appState: AppState
+    @EnvironmentObject private var license: LicenseAuthState
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
-    @StateObject private var pairingController = PairingController()
+    @AppStorage(AimShortcutPreferences.visibilityKey) private var aimShortcutsVisible = true
+    @State private var isAimShortcutsExpanded = false
+    @State private var isLicenseExpanded = true
+    @State private var isLicenseTierVisible = true
     @State private var isPairingReady = false
+    @State private var isPairingExpanded = false
+    @State private var isLogsPresented = false
     @State private var isTunnelConnected: Bool?
     @State private var isPairingImporterPresented = false
     @State private var isPairingImporting = false
     @State private var isPairingDeleteConfirmationPresented = false
     @State private var pairingImportErrorKey: String?
     @State private var pairingAlertTitleKey = "settings.pairing_import_error_title"
-
-    private var settingsOptionBackground: some View {
-        RoundedRectangle(cornerRadius: 13, style: .continuous)
-            .fill(AppTheme.glow.opacity(0.12))
-            .overlay(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .stroke(AppTheme.glow.opacity(0.24), lineWidth: 0.8)
-            )
-    }
+    @State private var isLoadingContainers = false
+    @State private var loadedContainerCount: Int?
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                BlazedInterfaceBackground()
+            Form {
+                Section {
+                    BrandHeaderView(
+                        logoSize: 70,
+                        title: "𝐄𝐗𝐓𝐄𝐑𝐍𝐀𝐋 𝐁𝐋𝐀𝐙𝐄𝐃 𝐗",
+                        subtitle: language.text("common.version", appVersion)
+                    )
+                    .listRowBackground(Color.clear)
+                }
 
-                Form {
-                    Section {
-                        HStack(spacing: 14) {
-                            BlazedBrandArtwork(size: 60)
+                Section {
+                    DisclosureGroup(isExpanded: $isLicenseExpanded) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 10) {
+                                AppRowIcon(
+                                    systemName: license.isAuthorized ? "checkmark.seal.fill" : "xmark.seal.fill",
+                                    tint: license.isAuthorized ? AppTheme.accent : .orange
+                                )
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(language.text("settings.license_status"))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Text(language.text(license.isAuthorized ? "license.status.active" : "license.status.not_active"))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(license.isAuthorized ? Color.white : Color.orange)
+                                }
+                                Spacer(minLength: 0)
+                            }
 
-                            VStack(alignment: .leading, spacing: 3) {
-                                AnimatedBrandTitle(title: "BLAZED X", subtitle: "INYECTOR PREMIUM")
-                                Text(language.text("common.version", appVersion))
+                            if license.isAuthorized {
+                                if let tierKey = license.licenseTierKey {
+                                    HStack(spacing: 8) {
+                                        Text(language.text("settings.license_type"))
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                        Text(isLicenseTierVisible ? language.text(tierKey) : "••••••••")
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(AppTheme.accentSoft)
+                                        Spacer(minLength: 0)
+                                        Button {
+                                            isLicenseTierVisible.toggle()
+                                        } label: {
+                                            Image(systemName: isLicenseTierVisible ? "eye.fill" : "eye.slash.fill")
+                                                .foregroundStyle(AppTheme.accentSoft)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityLabel(
+                                            language.text(isLicenseTierVisible ? "settings.hide_license_type" : "settings.show_license_type")
+                                        )
+                                    }
+                                }
+                                if let days = license.daysRemaining {
+                                    LabeledContent(
+                                        language.text("settings.license_days_remaining"),
+                                        value: language.text("license.days_remaining", days)
+                                    )
                                     .font(.subheadline)
+                                    if let expiresAt = license.expiresAt {
+                                        LabeledContent(
+                                            language.text("settings.license_expires"),
+                                            value: expiresAt.formatted(date: .abbreviated, time: .omitted)
+                                        )
+                                        .font(.subheadline)
+                                    }
+                                } else {
+                                    Text(language.text("license.status.no_expiry"))
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Button(role: .destructive) {
+                                    license.signOut()
+                                } label: {
+                                    Label(language.text("license.sign_out"), systemImage: "rectangle.portrait.and.arrow.right")
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                Text(license.statusMessage)
+                                    .font(.footnote)
                                     .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 6)
+                    } label: {
+                        Label(language.text("settings.license_status"), systemImage: "key.horizontal.fill")
                     }
-                    .listRowBackground(settingsOptionBackground)
+                    .settingsOptionRow()
+                }
 
                 Section(language.text("settings.language")) {
                     Picker(language.text("settings.language"), selection: $languageCode) {
@@ -57,117 +126,143 @@ struct SettingsView: View {
                             Text(option.displayName).tag(option.rawValue)
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .settingsOptionRow()
                 }
-                .listRowBackground(settingsOptionBackground)
+
+                Section {
+                    DisclosureGroup(isExpanded: $isAimShortcutsExpanded) {
+                        Toggle(isOn: $aimShortcutsVisible) {
+                            Label(language.text("settings.aim_shortcuts_show"), systemImage: "shortcuts")
+                        }
+                        .tint(AppTheme.accent)
+                    } label: {
+                        Label(language.text("settings.aim_shortcuts_section"), systemImage: "shortcuts")
+                    }
+                    .settingsOptionRow()
+                } footer: {
+                    Text(language.text("settings.aim_shortcuts_footer"))
+                }
 
                 Section(language.text("common.device")) {
                     LabeledContent(language.text("dashboard.hardware_model"), value: AppInfo.displayMachineName)
+                        .settingsOptionRow()
                     LabeledContent(language.text("settings.ios_version"), value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))")
+                        .settingsOptionRow()
                 }
-                .listRowBackground(settingsOptionBackground)
 
-                if pairingSettingsVisible {
-                    Section(language.text("settings.pairing_section")) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            PairingStatusBadge(
-                                title: language.text("settings.tunnel"),
-                                status: language.text(tunnelStatusKey),
-                                systemImage: tunnelStatusSymbol,
-                                tint: tunnelStatusTint
-                            )
-                            PairingStatusBadge(
-                                title: language.text("settings.pairing"),
-                                status: language.text(isPairingReady ? "settings.pairing_ready" : "settings.pairing_missing"),
-                                systemImage: isPairingReady ? "checkmark.circle.fill" : "exclamationmark.circle",
-                                tint: isPairingReady ? .green : .secondary
-                            )
-                            if AppInfo.versionTuple.major >= 27 {
-                                PairingStatusBadge(
-                                    title: language.text("settings.direct_pairing"),
-                                    status: language.text("settings.pairing_supported"),
-                                    systemImage: "checkmark.seal.fill",
-                                    tint: .green
-                                )
-                            }
-                        }
-                        Text(language.text("settings.pairing_direct_note"))
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.accent)
-                        if DevicePatchService.requiresPairingTunnel,
-                           AppInfo.versionTuple.major < 27 {
-                            Button(action: openLocalDevVPN) {
-                                Label(language.text("settings.open_localdevvpn"), systemImage: "network")
-                            }
-                            .buttonStyle(BlazeButtonStyle())
-                        }
-                        if AppInfo.versionTuple.major >= 27 {
-                            Button {
-                                if pairingController.isRunning {
-                                    pairingController.cancel()
-                                } else if isTunnelConnected == true {
-                                    pairingController.start(
-                                        pinNotificationTitle: language.text("settings.pairing_pin_notification_title"),
-                                        pinNotificationBodyFormat: language.text("settings.pairing_pin_notification_body")
-                                    )
-                                } else {
-                                    openLocalDevVPN()
-                                }
-                            } label: {
-                                Label(
-                                    pairingController.isRunning
-                                        ? language.text("settings.stop_pairing")
-                                        : isTunnelConnected == true
-                                            ? language.text("settings.pair_on_this_iphone")
-                                            : language.text("settings.open_localdevvpn"),
-                                    systemImage: pairingController.isRunning
-                                        ? "stop.circle"
-                                        : isTunnelConnected == true ? "iphone.gen3" : "network"
-                                )
-                            }
-                            .buttonStyle(BlazeButtonStyle())
-                            if let pin = pairingController.pin {
-                                Text(language.text("settings.pairing_pin", pin))
-                                    .font(.footnote.monospaced())
-                                    .foregroundStyle(AppTheme.accent)
-                            }
-                            if pairingController.isRunning {
-                                Text(pairingController.status)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            if let error = pairingController.errorMessage {
-                                Text(error)
-                                    .font(.caption)
-                                    .foregroundStyle(.red)
-                            }
-                        }
+                Section {
+                    DisclosureGroup {
                         Button {
-                            isPairingImporterPresented = true
+                            isLogsPresented = true
                         } label: {
-                            if isPairingImporting {
+                            HStack(spacing: 10) {
+                                AppRowIcon(systemName: "apple.terminal.fill", tint: AppTheme.accent)
+                                Text(language.text("settings.open_logs"))
+                                    .font(.subheadline.weight(.semibold))
+                                Spacer(minLength: 0)
+                                Image(systemName: "arrow.up.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(AppTheme.accentSoft)
+                            }
+                            .settingsOptionCardContent()
+                        }
+                        .buttonStyle(.plain)
+                    } label: {
+                        Label(language.text("settings.logs_section"), systemImage: "text.alignleft")
+                    }
+                    .settingsOptionRow()
+                }
+
+                if ContainerStore.shouldUseWorseQuery {
+                    Section {
+                        Button(action: loadContainers) {
+                            if isLoadingContainers {
                                 HStack(spacing: 8) {
                                     ProgressView().controlSize(.small)
-                                    Text(language.text("settings.pairing_importing"))
+                                    Text(language.text("settings.container_loading"))
                                 }
                             } else {
-                                Label(language.text("settings.import_pairing"), systemImage: "square.and.arrow.down")
+                                Label(language.text("settings.load_containers"), systemImage: "arrow.clockwise")
                             }
                         }
-                        .buttonStyle(BlazeButtonStyle())
-                        .disabled(isPairingImporting)
-                        if isPairingReady {
-                            Button(role: .destructive) {
-                                isPairingDeleteConfirmationPresented = true
-                            } label: {
-                                Label(language.text("settings.delete_pairing"), systemImage: "trash")
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.red)
+                        .buttonStyle(RedPulseButtonStyle(cornerRadius: 12))
+                        .disabled(isLoadingContainers)
+                        .settingsOptionRow()
+                        if let loadedContainerCount {
+                            LabeledContent(language.text("settings.containers_ready"), value: "\(loadedContainerCount)")
+                                .settingsOptionRow()
                         }
+                    } footer: {
+                        Text(language.text("settings.container_load_footer"))
                     }
-                    .listRowBackground(settingsOptionBackground)
+                }
+
+                if pairingSettingsVisible {
+                    Section {
+                        DisclosureGroup(language.text("settings.pairing_section"), isExpanded: $isPairingExpanded) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                PairingStatusBadge(
+                                    title: language.text("settings.tunnel"),
+                                    status: language.text(tunnelStatusKey),
+                                    systemImage: tunnelStatusSymbol,
+                                    tint: tunnelStatusTint
+                                )
+                                PairingStatusBadge(
+                                    title: language.text("settings.pairing"),
+                                    status: language.text(isPairingReady ? "settings.pairing_ready" : "settings.pairing_missing"),
+                                    systemImage: isPairingReady ? "checkmark.circle.fill" : "exclamationmark.circle",
+                                    tint: isPairingReady ? .green : .secondary
+                                )
+                                if ExploitSupportPolicy.usesImportedPairing(
+                                    major: AppInfo.versionTuple.major,
+                                    minor: AppInfo.versionTuple.minor,
+                                    patch: AppInfo.versionTuple.patch
+                                ) {
+                                    PairingStatusBadge(
+                                        title: language.text("settings.direct_pairing"),
+                                        status: language.text("settings.pairing_supported"),
+                                        systemImage: "checkmark.seal.fill",
+                                        tint: .green
+                                    )
+                                }
+                            }
+                            if DevicePatchService.requiresPairingTunnel {
+                                Button(action: openLocalDevVPN) {
+                                    Label(language.text("settings.open_localdevvpn"), systemImage: "network")
+                                        .settingsOptionCardContent()
+                                }
+                                .buttonStyle(RedPulseButtonStyle(cornerRadius: 12))
+                            }
+                            Button {
+                                isPairingImporterPresented = true
+                            } label: {
+                                Group {
+                                    if isPairingImporting {
+                                        HStack(spacing: 8) {
+                                            ProgressView().controlSize(.small)
+                                            Text(language.text("settings.pairing_importing"))
+                                        }
+                                    } else {
+                                        Label(language.text("settings.import_pairing"), systemImage: "square.and.arrow.down")
+                                    }
+                                }
+                                .settingsOptionCardContent()
+                            }
+                            .buttonStyle(RedPulseButtonStyle(cornerRadius: 12))
+                            .disabled(isPairingImporting)
+                            if isPairingReady {
+                                Button(role: .destructive) {
+                                    isPairingDeleteConfirmationPresented = true
+                                } label: {
+                                    Label(language.text("settings.delete_pairing"), systemImage: "trash")
+                                        .settingsOptionCardContent()
+                                }
+                                .buttonStyle(RedPulseButtonStyle(cornerRadius: 12))
+                            }
+                        }
+                        .settingsOptionRow()
+                    }
                 }
 
                 Section {
@@ -175,8 +270,9 @@ struct SettingsView: View {
                         Text(language.text("settings.exploit_compatibility"))
                         Spacer()
                         Text(language.text(appState.isSupported ? "settings.supported" : "settings.exploit_unverified"))
-                            .foregroundStyle(appState.isSupported ? Color.green : Color.orange)
+                            .foregroundStyle(appState.isSupported ? AppTheme.accent : Color.orange)
                     }
+                    .settingsOptionRow()
                     ForEach(ExploitSupportPolicy.supportedMajorVersions, id: \.self) { major in
                         DisclosureGroup("iOS \(major)") {
                             ForEach(ExploitSupportPolicy.verifiedVersions.filter { $0.major == major }) { version in
@@ -186,46 +282,57 @@ struct SettingsView: View {
                                         .multilineTextAlignment(.trailing)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
+                                .settingsOptionRow()
                             }
                         }
+                        .settingsOptionRow()
                     }
                 } header: {
                     Text(language.text("settings.verified_versions"))
                 } footer: {
                     Text(language.text("settings.supported_versions_footer"))
                 }
-                .listRowBackground(settingsOptionBackground)
+            }
+            .scrollContentBackground(.hidden)
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(AppTheme.glass)
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .strokeBorder(AppTheme.edge.opacity(0.35), lineWidth: 0.7)
+                    }
+                    .shadow(color: AppTheme.glow.opacity(0.25), radius: 7)
+            )
+            .listSectionSeparatorTint(AppTheme.edge.opacity(0.35))
+            .background {
+                ZStack {
+                    NeonBackdrop()
+                    FallingRedParticlesBackdrop()
                 }
-                .scrollContentBackground(.hidden)
-                .background(Color.clear)
-                .listRowSeparatorTint(AppTheme.glow.opacity(0.28))
             }
             .tint(AppTheme.accent)
-            .buttonStyle(BlazePulseButtonStyle())
-            .navigationTitle("")
+            .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    AnimatedBrandTitle(title: "BLAZED X INYECTOR")
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(language.text("common.done")) { dismiss() }
-                        .fontWeight(.semibold)
-                        .buttonStyle(BlazePulseButtonStyle())
-                        .tint(AppTheme.accent)
-                }
-            }
-            .onAppear { isPairingReady = PairingFileStore.isReady }
-            .onReceive(pairingController.$status) { status in
-                if status == "Pairing ready" {
-                    isPairingReady = PairingFileStore.isReady
-                }
+            .onAppear {
+                isPairingReady = PairingFileStore.isReady
+                loadedContainerCount = ContainerStore.cachedApplicationContainerCount
             }
             .task {
                 while !Task.isCancelled {
-                    isTunnelConnected = await PairingTunnelProbe.isConnected
-                    try? await Task.sleep(nanoseconds: 5_000_000_000)
+                    let connected = await Task.detached(priority: .utility) {
+                        PairingTunnelProbe.isConnected
+                    }.value
+                    guard !Task.isCancelled else { break }
+                    isTunnelConnected = connected
+                    do {
+                        try await Task.sleep(nanoseconds: 5_000_000_000)
+                    } catch {
+                        break
+                    }
                 }
             }
             .sheet(isPresented: $isPairingImporterPresented) {
@@ -233,6 +340,9 @@ struct SettingsView: View {
                     isPairingImporterPresented = false
                     importPairing(from: url)
                 }
+            }
+            .sheet(isPresented: $isLogsPresented) {
+                LogView()
             }
             .confirmationDialog(
                 language.text("settings.delete_pairing_confirm_title"),
@@ -252,18 +362,19 @@ struct SettingsView: View {
             } message: {
                 Text(language.text("settings.delete_pairing_confirm_message"))
             }
-            .alert(
-                language.text(pairingAlertTitleKey),
-                isPresented: Binding(
-                    get: { pairingImportErrorKey != nil },
-                    set: { if !$0 { pairingImportErrorKey = nil } }
-                )
-            ) {
-                Button(language.text("common.ok"), role: .cancel) {
-                    pairingImportErrorKey = nil
+            .overlay {
+                if let pairingImportErrorKey {
+                    PatchOperationDialog(
+                        alert: PatchStoreAlert(
+                            titleKey: pairingAlertTitleKey,
+                            messageKey: pairingImportErrorKey
+                        )
+                    ) {
+                        self.pairingImportErrorKey = nil
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .zIndex(10)
                 }
-            } message: {
-                Text(language.text(pairingImportErrorKey ?? "settings.pairing_import_failed"))
             }
         }
     }
@@ -272,7 +383,11 @@ struct SettingsView: View {
         let version = AppInfo.versionTuple
         return appState.isSupported
             || version.major >= 27
-            || (version.major == 18 && version.minor == 7 && version.patch == 10)
+            || ExploitSupportPolicy.usesImportedPairing(
+                major: version.major,
+                minor: version.minor,
+                patch: version.patch
+            )
     }
 
     private var tunnelStatusKey: String {
@@ -321,6 +436,18 @@ struct SettingsView: View {
         }
     }
 
+    private func loadContainers() {
+        guard !isLoadingContainers else { return }
+        isLoadingContainers = true
+        Task {
+            let count = await Task.detached(priority: .userInitiated) {
+                ContainerStore.preloadApplicationContainers()
+            }.value
+            loadedContainerCount = count
+            isLoadingContainers = false
+        }
+    }
+
     private func openLocalDevVPN() {
         let appURL = URL(string: "localdevvpn://")!
         let appStoreURL = URL(string: "https://apps.apple.com/app/id6755608044")!
@@ -330,6 +457,7 @@ struct SettingsView: View {
             }
         }
     }
+
 }
 
 private struct PairingStatusBadge: View {
@@ -357,10 +485,7 @@ private struct PairingStatusBadge: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(
-            Color(uiColor: .tertiarySystemGroupedBackground),
-            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-        )
+        .settingsOptionCardContent()
     }
 }
 

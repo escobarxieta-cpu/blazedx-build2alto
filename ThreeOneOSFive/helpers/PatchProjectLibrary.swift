@@ -24,6 +24,11 @@ enum PatchProjectLibrary {
         "Chạm Đỏ": UUID(uuidString: "D3A67C21-4F8B-46E2-8A0C-91B5E7D2C634")!
     ]
     private static let bundledProjectNames: Set<String> = [
+        "Aim Neck", "Aim Chest", "Aim Drag", "Aim Đầu",
+        "Súng Trắng", "Chạm Đỏ", "Aim Neck Free Fire", "Aim Body Free Fire",
+        "Aim Drag Free Fire", "Aim Head Free Fire", "Unlock FPS 144",
+        "Chams + Holo tím", "Chams Không màu", "ChamsKhongMau",
+        "Định vị blue", "DinhViBlue", "Định Vị", "Mod Skin Gojo", "CapCut Pro",
         "Aim Cuello 95", "Aim Pecho 95", "Aim Cabeza 95", "Aim Drag 95",
         "Aim Cuello 95 Free Fire", "Aim Pecho 95 Free Fire",
         "Aim Cabeza 95 Free Fire", "Aim Drag 95 Free Fire"
@@ -105,9 +110,7 @@ enum PatchProjectLibrary {
         ), let summary = try? PatchPackageCodec.inspect(encoded.data) else { return }
 
         do {
-            if summary.isPasswordProtected {
-                try PatchKeyStore.store(encoded.contentKey, for: summary)
-            }
+            try PatchKeyStore.store(encoded.contentKey, for: summary)
             let savedURL = try save(
                 data: encoded.data,
                 projectName: packageName,
@@ -165,9 +168,7 @@ enum PatchProjectLibrary {
                 password: password
             )
             let normalizedSummary = try PatchPackageCodec.inspect(normalizedData.data)
-            if normalizedSummary.isPasswordProtected {
-                try PatchKeyStore.store(normalizedData.contentKey, for: normalizedSummary)
-            }
+            try PatchKeyStore.store(normalizedData.contentKey, for: normalizedSummary)
             try installImportedPackage(
                 data: normalizedData.data,
                 decoded: DecodedPatchPackage(project: normalizedProject, contentKey: normalizedData.contentKey),
@@ -214,12 +215,10 @@ enum PatchProjectLibrary {
                 let data = try readPackage(at: url)
                 let summary = try PatchPackageCodec.inspect(data)
                 let decoded: DecodedPatchPackage?
-                if summary.isPasswordProtected {
-                    if let contentKey = try PatchKeyStore.load(for: summary) {
-                        decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
-                    } else {
-                        decoded = nil
-                    }
+                if let contentKey = try PatchKeyStore.load(for: summary) {
+                    decoded = try PatchPackageCodec.decode(data, contentKey: contentKey)
+                } else if summary.isPasswordProtected {
+                    decoded = nil
                 } else {
                     decoded = try PatchPackageCodec.decode(data, password: nil)
                 }

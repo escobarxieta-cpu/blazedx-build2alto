@@ -16,6 +16,7 @@ private func retainGrappaTokenSymbol(
 @main
 struct ThreeOneOSFiveApp: App {
     @StateObject private var appState = AppState()
+    @StateObject private var licenseState = LicenseAuthState()
     @StateObject private var patchDraftCoordinator = PatchDraftCoordinator()
     @StateObject private var fileOperationCoordinator = FileOperationCoordinator()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
@@ -31,7 +32,7 @@ struct ThreeOneOSFiveApp: App {
         SecuritySuiteProbe.denyDebugger()
         ["activation_granted", "activation_account", "activation_password", "activation_uuid", "activation_expires_at"]
             .forEach(UserDefaults.standard.removeObject(forKey:))
-        log("app: Support Patch launching — iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
+        log("app: Support Patch launching - iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) \(AppInfo.machineName)")
     }
 
     private var language: AppLanguage {
@@ -50,10 +51,16 @@ struct ThreeOneOSFiveApp: App {
             Group {
                 if appState.securityBlocked {
                     SecurityBlockView(reason: appState.securityMessage)
+                } else if !licenseState.isAuthorized {
+                    AuraLoginView()
+                        .environmentObject(licenseState)
+                        .environment(\.appLanguage, .spanish)
+                        .environment(\.locale, AppLanguage.spanish.locale)
                 } else {
                     ZStack {
                         ContentView()
                             .environmentObject(appState)
+                            .environmentObject(licenseState)
                             .environmentObject(patchDraftCoordinator)
                             .environmentObject(fileOperationCoordinator)
                             .environment(\.appLanguage, language)
@@ -78,7 +85,13 @@ struct ThreeOneOSFiveApp: App {
                     }
                 }
             }
-            .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
+            .displayIdentityAttribution(
+                isPresented: $showAttribution,
+                enabled: licenseState.isAuthorized && !showOnboarding
+            )
+            .preferredColorScheme(.dark)
+            .tint(AppTheme.accent)
+            .auraToastHost()
             .sheet(isPresented: $showAttribution) {
                 DisplayAttributionSheet()
             }
@@ -95,19 +108,30 @@ struct ThreeOneOSFiveApp: App {
                 )
             }
             .onOpenURL { url in
-                patchDraftCoordinator.presentImport(url)
+                if let command = AimShortcutCommand(url: url) {
+                    Task { @MainActor in
+                        await AimShortcutService.execute(command)
+                    }
+                } else {
+                    patchDraftCoordinator.presentImport(url)
+                }
             }
             .onAppear {
                 appState.evaluateRuntimeSecurity()
-                if !showOnboarding {
+                if licenseState.isAuthorized && !showOnboarding {
                     appState.detectSupport()
                     checkForUpdate()
                 }
             }
+            .onChange(of: licenseState.isAuthorized) { isAuthorized in
+                guard isAuthorized, !showOnboarding else { return }
+                appState.detectSupport()
+                checkForUpdate()
+            }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active else { return }
                 appState.evaluateRuntimeSecurity()
-                guard !showOnboarding else { return }
+                guard licenseState.isAuthorized, !showOnboarding else { return }
                 appState.detectSupport()
             }
             .task {
@@ -126,20 +150,34 @@ struct SecurityBlockView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 16) {
-                Image(systemName: "shield.lefthalf.filled")
-                    .font(.system(size: 48, weight: .bold))
-                    .foregroundStyle(.red)
+            AuraBackground()
+            VStack(spacing: 18) {
+                ZStack {
+                    Circle()
+                        .strokeBorder(AppTheme.accent.opacity(0.25), lineWidth: 1)
+                        .frame(width: 118, height: 118)
+                    Image(systemName: "shield.lefthalf.filled")
+                        .font(.system(size: 46, weight: .bold))
+                        .foregroundStyle(.orange)
+                        .shadow(color: .orange.opacity(0.55), radius: 16)
+                }
+                Text("AURA ENGINE // LOCKED")
+                    .font(AppTheme.monoFontSmall)
+                    .tracking(2)
+                    .foregroundStyle(AppTheme.accentSoft)
                 Text("Ứng dụng đã bị khóa")
-                    .font(.title2.weight(.bold))
+                    .font(.title2.weight(.heavy))
                     .foregroundStyle(.white)
                 Text(reason)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(.white.opacity(0.78))
                     .frame(maxWidth: 420)
             }
             .padding(24)
+            .overlay {
+                AuraCornerBrackets(length: 18)
+                    .padding(10)
+            }
         }
     }
 }
@@ -196,6 +234,12 @@ class AppState: ObservableObject {
         unsupportedMessage = supported ? nil : "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))"
         if let unsupportedMessage {
             exploitStatus = .unsupported(unsupportedMessage)
+            log("app: không hỗ trợ \(unsupportedMessage)")
+            return
+        }
+
+        if ExploitSupportPolicy.usesImportedPairing(major: v.major, minor: v.minor, patch: v.patch) {
+            log("app: iOS \(AppInfo.osVersion) uses Airlift - import pairing file and connect LocalDev")
             return
         }
 
@@ -254,13 +298,13 @@ class AppState: ObservableObject {
                 if ok {
                     self.exploitStatus = .success(method: "kexploit")
                     if KernelExploit.requiresSandboxEscape {
-                        log("app: kernel exploit success — sandbox access verified")
+                        log("app: kernel exploit success - sandbox access verified")
                     } else {
-                        log("app: kernel exploit success — kernel access active")
+                        log("app: kernel exploit success - kernel access active")
                     }
                 } else {
                     self.exploitStatus = .failed(method: "kexploit", code: -1)
-                    log("app: kernel exploit failed — relaunch the app before retrying")
+                    log("app: kernel exploit failed - relaunch the app before retrying")
                 }
             }
         }

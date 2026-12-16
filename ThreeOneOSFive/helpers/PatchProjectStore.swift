@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 
 struct PatchStoreAlert: Identifiable {
@@ -21,7 +22,8 @@ struct PatchStoreAlert: Identifiable {
 }
 
 enum PatchToggleGroup {
-    case aim
+    case aimMax
+    case aimFreeFire
     case location
     case skin
     case capCut
@@ -42,6 +44,12 @@ enum FreeFireGame: Hashable {
         switch self {
         case .max:
             return [
+                BundledPatch(resourceName: "AimNeck", projectName: "Aim Neck", password: "nmkiosvn"),
+                BundledPatch(resourceName: "AimChest", projectName: "Aim Chest", password: "nmkiosvn"),
+                BundledPatch(resourceName: "AimDrag", projectName: "Aim Drag", password: "nmkiosvn"),
+                BundledPatch(resourceName: "AimDau", projectName: "Aim Đầu", password: "nmkiosvn"),
+                BundledPatch(resourceName: "SungTrang", projectName: "Súng Trắng", password: "YaBao"),
+                BundledPatch(resourceName: "ChamDo", projectName: "Chạm Đỏ", password: "YaBao"),
                 BundledPatch(resourceName: "Pose01", projectName: "Aim Cuello 95", password: nil),
                 BundledPatch(resourceName: "Pose02", projectName: "Aim Pecho 95", password: nil),
                 BundledPatch(resourceName: "Pose03", projectName: "Aim Cabeza 95", password: nil),
@@ -49,13 +57,163 @@ enum FreeFireGame: Hashable {
             ]
         case .regular:
             return [
+                BundledPatch(resourceName: "AimNeckFreeFire", projectName: "Aim Neck Free Fire", password: "james"),
+                BundledPatch(resourceName: "AimBodyFreeFire", projectName: "Aim Body Free Fire", password: "james"),
+                BundledPatch(resourceName: "AimDragFreeFire", projectName: "Aim Drag Free Fire", password: "james"),
+                BundledPatch(resourceName: "AimHeadFreeFire", projectName: "Aim Head Free Fire", password: "YB"),
+                BundledPatch(resourceName: "UnlockFPS144", projectName: "Unlock FPS 144", password: "alpha_fps"),
+                BundledPatch(resourceName: "ChamsHoloTim", projectName: "Chams + Holo tím", password: "james"),
+                BundledPatch(resourceName: "ChamsKhongMau", projectName: "Chams Không màu", password: "@dovietphuog"),
+                BundledPatch(resourceName: "DinhViBlue", projectName: "Định vị blue", password: "james"),
+                BundledPatch(resourceName: "DinhVi", projectName: "Định Vị", password: nil),
+                BundledPatch(resourceName: "ModSkinGojo", projectName: "Mod Skin Gojo", password: "YaBaor"),
                 BundledPatch(resourceName: "Pose05", projectName: "Aim Cuello 95 Free Fire", password: nil),
                 BundledPatch(resourceName: "Pose06", projectName: "Aim Pecho 95 Free Fire", password: nil),
                 BundledPatch(resourceName: "Pose07", projectName: "Aim Cabeza 95 Free Fire", password: nil),
                 BundledPatch(resourceName: "Pose08", projectName: "Aim Drag 95 Free Fire", password: nil)
             ]
         case .capCut:
-            return []
+            return [
+                BundledPatch(resourceName: "capcutpro", projectName: "CapCut Pro", password: "Hoangdz")
+            ]
+        }
+    }
+}
+
+enum AimShortcutPreferences {
+    static let visibilityKey = "aimShortcutsVisible"
+    static let scheme = "threeoneosfive"
+}
+
+struct AimShortcutCommand {
+    let game: FreeFireGame
+    let option: String
+    let enabled: Bool
+
+    init(game: FreeFireGame, option: String, enabled: Bool) {
+        self.game = game
+        self.option = option
+        self.enabled = enabled
+    }
+
+    init?(url: URL) {
+        guard url.scheme?.lowercased() == AimShortcutPreferences.scheme,
+              url.host?.lowercased() == "aim",
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return nil
+        }
+        var values: [String: String] = [:]
+        for item in components.queryItems ?? [] {
+            guard let value = item.value else { continue }
+            values[item.name.lowercased()] = value
+        }
+        guard let gameValue = values["game"]?.lowercased(),
+              let optionValue = values["option"],
+              !optionValue.isEmpty,
+              let actionValue = values["action"]?.lowercased() else {
+            return nil
+        }
+
+        switch gameValue {
+        case "max":
+            self.game = .max
+        case "regular":
+            self.game = .regular
+        default:
+            return nil
+        }
+
+        switch actionValue {
+        case "on", "1", "true":
+            self.enabled = true
+        case "off", "0", "false":
+            self.enabled = false
+        default:
+            return nil
+        }
+        self.option = optionValue
+    }
+
+    var url: URL? {
+        var components = URLComponents()
+        components.scheme = AimShortcutPreferences.scheme
+        components.host = "aim"
+        components.queryItems = [
+            URLQueryItem(name: "game", value: game == .max ? "max" : "regular"),
+            URLQueryItem(name: "option", value: option),
+            URLQueryItem(name: "action", value: enabled ? "on" : "off")
+        ]
+        return components.url
+    }
+}
+
+enum AimShortcutIdentifier {
+    static func normalized(_ name: String) -> String {
+        name.folding(
+            options: [.caseInsensitive, .diacriticInsensitive],
+            locale: Locale(identifier: "en_US_POSIX")
+        )
+        .filter { $0.isLetter || $0.isNumber }
+    }
+
+    static func optionID(for item: PatchLibraryItem) -> String {
+        normalized(item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent)
+    }
+
+    static func matches(option: String, item: PatchLibraryItem) -> Bool {
+        let target = normalized(option)
+        let projectName = item.project?.name ?? ""
+        let fileName = item.packageURL.deletingPathExtension().lastPathComponent
+        return normalized(projectName) == target || normalized(fileName) == target
+    }
+}
+
+@MainActor
+final class PatchProjectStoreRegistry {
+    static let shared = PatchProjectStoreRegistry()
+    private var stores: [FreeFireGame: PatchProjectStore] = [:]
+
+    private init() {}
+
+    func store(for game: FreeFireGame) -> PatchProjectStore {
+        if let existing = stores[game] {
+            return existing
+        }
+        let created = PatchProjectStore(game: game)
+        stores[game] = created
+        return created
+    }
+}
+
+@MainActor
+enum AimShortcutService {
+    private static var isExecuting = false
+
+    static func execute(_ command: AimShortcutCommand) async {
+        guard !isExecuting else { return }
+        isExecuting = true
+        defer { isExecuting = false }
+
+        let store = PatchProjectStoreRegistry.shared.store(for: command.game)
+        guard let item = store.items.first(where: { AimShortcutIdentifier.matches(option: command.option, item: $0) }) else {
+            store.alert = PatchStoreAlert(
+                titleKey: "common.failed",
+                messageKey: "patch.error.invalid_project"
+            )
+            return
+        }
+        guard !item.isLocked else {
+            store.alert = PatchStoreAlert(
+                titleKey: "common.failed",
+                messageKey: "patch.tap_to_unlock"
+            )
+            return
+        }
+
+        let group: PatchToggleGroup = command.game == .max ? .aimMax : .aimFreeFire
+        let title = item.project?.name ?? command.option
+        if await store.setEnabledForShortcut(command.enabled, for: item, group: group) {
+            AuraPatchFeedbackCenter.shared.show(title: title, isOn: command.enabled)
         }
     }
 }
@@ -63,6 +221,7 @@ enum FreeFireGame: Hashable {
 @MainActor
 final class PatchProjectStore: ObservableObject {
     @Published private(set) var items: [PatchLibraryItem] = []
+    @Published private(set) var appliedProjectIDs: Set<UUID> = []
     @Published private(set) var isBusy = false
     @Published var passwordRequest: PatchPasswordRequest?
     @Published var alert: PatchStoreAlert?
@@ -74,37 +233,12 @@ final class PatchProjectStore: ObservableObject {
         let existingURL: URL?
     }
 
-    private static let retiredBundledProjectNames: [String] = [
-        "Aim Neck",
-        "Aim Chest",
-        "Aim Body",
-        "Aim Drag",
-        "Aim Magic",
-        "Aim Đầu",
-        "Súng Trắng",
-        "Chạm Đỏ",
-        "Aim Neck Free Fire",
-        "Aim Body Free Fire",
-        "Aim Drag Free Fire",
-        "Aim Head Free Fire",
-        "Aim Magic Free Fire",
-        "Unlock FPS 144",
-        "Chams + Holo tím",
-        "Chams Không màu",
-        "ChamsKhongMau",
-        "Định vị blue",
-        "DinhViBlue",
-        "Định Vị",
-        "Mod Skin Gojo",
-        "CapCut Pro",
-    ]
-
     private var pendingUnlock: PendingUnlock?
+    private var pendingAppliedID: UUID?
+    private var pendingRestoredIDs: Set<UUID> = []
+    private var pendingCompletion: ((Bool) -> Void)?
 
     init(game: FreeFireGame = .max) {
-        for name in Self.retiredBundledProjectNames {
-            PatchProjectLibrary.removeBundledPackage(named: name)
-        }
         if game == .max {
             PatchProjectLibrary.removeBundledPackage(named: "Free Fire Max")
         } else if game == .regular {
@@ -127,37 +261,23 @@ final class PatchProjectStore: ObservableObject {
             }
         }
         reload()
+        PatchSoundPlayer.prepare()
     }
 
     func reload() {
         items = PatchProjectLibrary.load()
+        refreshAppliedReceipts()
     }
 
-    func toggleBundledPatch(_ patch: BundledPatch) {
-        guard !isBusy else { return }
+    /// Cached so toggle switches do not hit the disk on every render.
+    func isApplied(_ item: PatchLibraryItem) -> Bool {
+        appliedProjectIDs.contains(item.id)
+    }
 
-        let item = items.first(where: { $0.project?.name == patch.projectName })
-        let resolvedItem: PatchLibraryItem
-        let shouldEnable: Bool
-        if let item {
-            resolvedItem = item
-            shouldEnable = DevicePatchService.latestReceipt(projectID: item.id) == nil
-        } else {
-            PatchProjectLibrary.installBundledPackageIfNeeded(
-                resourceName: patch.resourceName,
-                projectName: patch.projectName,
-                password: patch.password
-            )
-            reload()
-            guard let loadedItem = items.first(where: { $0.project?.name == patch.projectName }) else {
-                present(.invalidProject)
-                return
-            }
-            resolvedItem = loadedItem
-            shouldEnable = true
-        }
-
-        setEnabled(shouldEnable, for: resolvedItem, group: .aim)
+    func refreshAppliedReceipts() {
+        appliedProjectIDs = Set(items.compactMap { item in
+            DevicePatchService.latestReceipt(projectID: item.id) == nil ? nil : item.id
+        })
     }
 
     func create(project: PatchProject, password: String?) {
@@ -343,38 +463,45 @@ final class PatchProjectStore: ObservableObject {
         }
     }
 
-    func setEnabled(_ enabled: Bool, for item: PatchLibraryItem, group: PatchToggleGroup? = nil) {
-        guard !isBusy else { return }
-        if DevicePatchService.requiresPairingTunnel, !LocalDevTunnelProbe.isConnected {
-            present(.pairingTunnelRequired)
+    func setEnabled(
+        _ enabled: Bool,
+        for item: PatchLibraryItem,
+        group: PatchToggleGroup? = nil,
+        completion: ((Bool) -> Void)? = nil
+    ) {
+        guard !isBusy else {
+            completion?(false)
             return
         }
 
         let resolvedGroup = group ?? Self.group(for: item)
-        // Snapshot the receipts on the main actor before moving the operation to
-        // the worker task. Reading the @Published `items` collection from the
-        // detached task races SwiftUI updates and could leave Aim buttons stuck
-        // in a failed state.
-        let receiptsToRestore: [PatchTransactionReceipt] = resolvedGroup.map { group in
-            items.compactMap { candidate in
-                guard candidate.id != item.id,
-                      Self.group(for: candidate) == group,
-                      let receipt = DevicePatchService.latestReceipt(projectID: candidate.id) else {
-                    return nil
-                }
-                return receipt
-            }
-        } ?? []
 
         if enabled {
             guard let baseProject = item.project else {
                 present(.invalidProject)
+                completion?(false)
                 return
             }
 
+            // Only patches that are actually applied can be undone, so the other
+            // siblings in the group are not scanned on every toggle.
+            let appliedSiblings = resolvedGroup.map { group in
+                items.filter { candidate in
+                    candidate.id != item.id
+                        && Self.group(for: candidate) == group
+                        && appliedProjectIDs.contains(candidate.id)
+                }
+            } ?? []
+
+            pendingAppliedID = item.id
+            pendingRestoredIDs = Set(appliedSiblings.map(\.id))
+            pendingCompletion = completion
+
             runOperation(successMessageKey: "patch.applied_message") {
-                for receipt in receiptsToRestore {
-                    try DevicePatchService.restore(receipt: receipt)
+                for candidate in appliedSiblings {
+                    if let receipt = DevicePatchService.latestReceipt(projectID: candidate.id) {
+                        try DevicePatchService.restore(receipt: receipt)
+                    }
                 }
 
                 let project = item.summary.schemaVersion >= 2
@@ -383,8 +510,24 @@ final class PatchProjectStore: ObservableObject {
                 _ = try DevicePatchService.apply(project: project)
             }
         } else if let receipt = DevicePatchService.latestReceipt(projectID: item.id) {
+            pendingRestoredIDs = [item.id]
+            pendingCompletion = completion
             runOperation(successMessageKey: "patch.restored_message") {
                 try DevicePatchService.restore(receipt: receipt)
+            }
+        } else {
+            completion?(true)
+        }
+    }
+
+    func setEnabledForShortcut(
+        _ enabled: Bool,
+        for item: PatchLibraryItem,
+        group: PatchToggleGroup
+    ) async -> Bool {
+        await withCheckedContinuation { continuation in
+            setEnabled(enabled, for: item, group: group) { success in
+                continuation.resume(returning: success)
             }
         }
     }
@@ -392,13 +535,15 @@ final class PatchProjectStore: ObservableObject {
     private static func group(for item: PatchLibraryItem) -> PatchToggleGroup? {
         let name = item.project?.name ?? item.packageURL.deletingPathExtension().lastPathComponent
         switch name {
-        case "Aim Neck", "Aim Chest", "Aim Body", "Aim Drag", "Aim Magic", "Aim Đầu",
-               "Aim Cuello 95", "Aim Pecho 95", "Aim Cabeza 95", "Aim Drag 95",
+        case "Aim Neck", "Aim Chest", "Aim Drag", "Aim Đầu",
+             "Aim Cuello 95", "Aim Pecho 95", "Aim Cabeza 95",
+             "Aim Drag 95":
+            return .aimMax
+        case "Aim Neck Free Fire", "Aim Body Free Fire", "Aim Drag Free Fire",
+               "Aim Head Free Fire", "Unlock FPS 144",
                "Aim Cuello 95 Free Fire", "Aim Pecho 95 Free Fire",
-               "Aim Cabeza 95 Free Fire", "Aim Drag 95 Free Fire",
-               "Aim Neck Free Fire", "Aim Body Free Fire", "Aim Drag Free Fire",
-               "Aim Head Free Fire", "Aim Magic Free Fire", "Unlock FPS 144":
-            return .aim
+               "Aim Cabeza 95 Free Fire", "Aim Drag 95 Free Fire":
+            return .aimFreeFire
         case "Súng Trắng", "Chạm Đỏ", "Chams + Holo tím", "Chams Không màu",
              "ChamsKhongMau", "Định vị blue", "DinhViBlue":
             return .location
@@ -502,14 +647,47 @@ final class PatchProjectStore: ObservableObject {
     }
 
     private func finishOperation(successMessageKey: String) {
-        reload()
+        let completion = pendingCompletion
+        pendingCompletion = nil
+        switch successMessageKey {
+        case "patch.applied_message":
+            // Update the toggles in place instead of scanning every package and
+            // backup on disk, which is what made activation feel slow.
+            if let appliedID = pendingAppliedID {
+                appliedProjectIDs.insert(appliedID)
+            }
+            appliedProjectIDs.subtract(pendingRestoredIDs)
+            pendingAppliedID = nil
+            pendingRestoredIDs = []
+            PatchSoundPlayer.playActivation()
+        case "patch.restored_message":
+            appliedProjectIDs.subtract(pendingRestoredIDs)
+            pendingAppliedID = nil
+            pendingRestoredIDs = []
+            PatchSoundPlayer.playDeactivation()
+        default:
+            reload()
+        }
         isBusy = false
-        alert = PatchStoreAlert(titleKey: "common.done", messageKey: successMessageKey)
+        // Activation is already confirmed by the switch and the sound clip,
+        // so no extra tap-to-dismiss dialog is shown for toggles.
+        switch successMessageKey {
+        case "patch.applied_message", "patch.restored_message":
+            alert = nil
+        default:
+            alert = PatchStoreAlert(titleKey: "common.done", messageKey: successMessageKey)
+        }
+        completion?(true)
     }
 
     private func failOperation(_ error: PatchPackageError) {
+        let completion = pendingCompletion
+        pendingCompletion = nil
         isBusy = false
+        pendingAppliedID = nil
+        pendingRestoredIDs = []
         present(error)
+        completion?(false)
     }
 
     private func failUnlock(_ error: PatchPackageError) {
@@ -529,5 +707,68 @@ final class PatchProjectStore: ObservableObject {
             messageKey: error.localizationKey,
             messageArgument: error.localizationArgument
         )
+    }
+}
+
+// MARK: - PatchSoundPlayer
+
+/// Plays the short voice clips that confirm a patch was turned on or off.
+///
+/// The clips live in `Assets.xcassets` as data sets so they ship with the
+/// existing asset catalog, and both players are created once and kept ready,
+/// which makes the feedback immediate on every toggle.
+@MainActor
+enum PatchSoundPlayer {
+    private static let activationClip = "ActivarVoz"
+    private static let deactivationClip = "DesactivarVoz"
+
+    private static var players: [String: AVAudioPlayer] = [:]
+    private static var didConfigureSession = false
+
+    static func prepare() {
+        _ = player(named: activationClip)
+        _ = player(named: deactivationClip)
+    }
+
+    static func playActivation() {
+        play(named: activationClip)
+    }
+
+    static func playDeactivation() {
+        play(named: deactivationClip)
+    }
+
+    private static func play(named name: String) {
+        guard let player = player(named: name) else { return }
+        if player.isPlaying {
+            player.stop()
+        }
+        player.currentTime = 0
+        player.play()
+    }
+
+    private static func player(named name: String) -> AVAudioPlayer? {
+        if let cached = players[name] { return cached }
+        guard let asset = NSDataAsset(name: name) else {
+            log("audio: bundled clip missing \(name)")
+            return nil
+        }
+        configureSessionIfNeeded()
+        guard let player = try? AVAudioPlayer(data: asset.data) else {
+            log("audio: bundled clip unreadable \(name)")
+            return nil
+        }
+        player.prepareToPlay()
+        players[name] = player
+        return player
+    }
+
+    private static func configureSessionIfNeeded() {
+        guard !didConfigureSession else { return }
+        didConfigureSession = true
+        let session = AVAudioSession.sharedInstance()
+        // Ambient keeps the app from pausing the user's music in the background.
+        try? session.setCategory(.ambient, options: [.mixWithOthers])
+        try? session.setActive(true)
     }
 }

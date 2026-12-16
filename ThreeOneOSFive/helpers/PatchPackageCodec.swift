@@ -251,23 +251,11 @@ enum PatchPackageCodec {
         else {
             throw PatchPackageError.invalidPasswordOrCorruptedPackage
         }
-        let payloadData: Data
-        do {
-            payloadData = try open(
-                envelope.encryptedPayload,
-                key: contentKey,
-                aad: payloadAAD(for: envelope.packageID, version: envelope.schemaVersion)
-            )
-        } catch {
-            // Early bundled AIM packages were generated with the UUID in
-            // lowercase. Keep accepting them while new packages continue to
-            // use the current AAD format.
-            payloadData = try open(
-                envelope.encryptedPayload,
-                key: contentKey,
-                aad: legacyPayloadAAD(for: envelope.packageID, version: envelope.schemaVersion)
-            )
-        }
+        let payloadData = try open(
+            envelope.encryptedPayload,
+            key: contentKey,
+            aad: payloadAAD(for: envelope.packageID, version: envelope.schemaVersion)
+        )
         let decoder = PropertyListDecoder()
         let payload = try decoder.decode(Payload.self, from: payloadData)
         guard payload.project.id == envelope.packageID else {
@@ -279,9 +267,7 @@ enum PatchPackageCodec {
         }
         for rule in payload.project.rules {
             let actual = Data(SHA256.hash(data: rule.replacementData))
-            let digest = payload.replacementDigests[rule.id.uuidString]
-                ?? payload.replacementDigests[rule.id.uuidString.lowercased()]
-            guard digest == actual else {
+            guard payload.replacementDigests[rule.id.uuidString] == actual else {
                 throw PatchPackageError.invalidPasswordOrCorruptedPackage
             }
         }
@@ -473,9 +459,5 @@ enum PatchPackageCodec {
 
     private static func payloadAAD(for packageID: UUID, version: Int) -> Data {
         Data("3105PATCH/v\(version)/payload/\(packageID.uuidString)".utf8)
-    }
-
-    private static func legacyPayloadAAD(for packageID: UUID, version: Int) -> Data {
-        Data("3105PATCH/v\(version)/payload/\(packageID.uuidString.lowercased())".utf8)
     }
 }
